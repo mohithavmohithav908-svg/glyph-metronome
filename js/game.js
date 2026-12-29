@@ -539,8 +539,20 @@
       const rhythmTilt = Math.sin((tempo.currentBeat + tempo.beatPhase) * Math.PI * 0.5) * desyncAmp;
       const crystalTorque = (crystal.beamOffset / halfLen) * 0.28;
 
+      // Eroding desert wind pressure on beam & crystal in Level 2
+      let windPush = 0;
+      let windTorque = 0;
+      const wind = this.state.desertWinds;
+      if (wind.enabled !== false && wind.currentStrength > 0) {
+        const inZone = wind.zones.some((z) => crystal.x >= z.x && crystal.x <= z.x + z.width);
+        const zoneFactor = inZone ? 1.0 : 0.35;
+        const pressure = wind.direction * (wind.currentStrength / 88) * zoneFactor;
+        windPush = pressure * (wind.gustActive ? 135 : 55);
+        windTorque = pressure * (wind.gustActive ? 0.34 : 0.14);
+      }
+
       const restoring = -beam.angle * (tempo.syncState === "synced" ? 2.8 : 1.9);
-      beam.angularVelocity += (playerTorque + rhythmTilt + crystalTorque + restoring) * dt;
+      beam.angularVelocity += (playerTorque + rhythmTilt + crystalTorque + windTorque + restoring) * dt;
       beam.angularVelocity *= Math.pow(beam.damping || 0.92, dt * 60);
       beam.angle = GM.Collision.clamp(beam.angle + beam.angularVelocity * dt, -beam.maxAngle, beam.maxAngle);
 
@@ -552,6 +564,7 @@
         } else {
           crystal.beamVelocity += Math.sin(beam.angle) * 340 * dt;
         }
+        crystal.beamVelocity += windPush * dt;
         crystal.beamVelocity *= Math.pow(0.93, dt * 60);
         // Prevent unrealistic runaway velocity so small errors are recoverable
         crystal.beamVelocity = GM.Collision.clamp(crystal.beamVelocity, -145, 145);
@@ -702,8 +715,10 @@
 
       if (wind.enabled === false) {
         wind.gustActive = false;
+        wind.warningActive = false;
         wind.gustTimer = 0;
         wind.currentStrength = 0;
+        wind.zones = [];
         wind.label = "Calm";
         return;
       }
@@ -711,10 +726,28 @@
       wind.gustTimer += dt;
       if (wind.gustActive && wind.gustTimer >= wind.gustDuration) {
         wind.gustActive = false;
+        wind.warningActive = false;
         wind.gustTimer = 0;
+        // Shift wind direction after each strong gust cycle
+        wind.direction *= -1;
       } else if (!wind.gustActive && wind.gustTimer >= wind.gustInterval) {
         wind.gustActive = true;
+        wind.warningActive = false;
         wind.gustTimer = 0;
+      } else {
+        wind.warningActive = !wind.gustActive && wind.gustTimer >= Math.max(0, wind.gustInterval - (wind.warningLead || 2.0));
+      }
+
+      // Move eroding desert wind zones across the sandstone court
+      for (let i = 0; i < wind.zones.length; i += 1) {
+        const z = wind.zones[i];
+        const speedMult = wind.gustActive ? 1.75 : 1.0;
+        z.x += wind.direction * z.speed * speedMult * dt;
+        if (wind.direction > 0 && z.x > w + 40) {
+          z.x = -z.width - 40;
+        } else if (wind.direction < 0 && z.x + z.width < -40) {
+          z.x = w + 40;
+        }
       }
 
       const targetStrength = wind.gustActive ? wind.maxStrength : wind.baseStrength;

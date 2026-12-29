@@ -1305,8 +1305,42 @@
     }
 
     _drawWindParticles(ctx, state, depth) {
-      const particles = state.desertWinds.particles;
-      const stretch = 1 + Math.abs(state.desertWinds.currentStrength) * 0.09;
+      const wind = state.desertWinds;
+      if (depth === "back" && wind.enabled !== false && Array.isArray(wind.zones)) {
+        const dir = wind.direction >= 0 ? 1 : -1;
+        const alphaBase = wind.gustActive ? 0.19 : wind.warningActive ? 0.13 : 0.08;
+        ctx.save();
+        for (let z = 0; z < wind.zones.length; z += 1) {
+          const zone = wind.zones[z];
+          const grad = ctx.createLinearGradient(zone.x, 0, zone.x + zone.width, 0);
+          grad.addColorStop(0, "rgba(218, 168, 108, 0)");
+          grad.addColorStop(0.5, `rgba(218, 168, 108, ${alphaBase})`);
+          grad.addColorStop(1, "rgba(218, 168, 108, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+
+          // Visible wind direction streaks & arrows
+          ctx.strokeStyle = wind.gustActive
+            ? "rgba(255, 198, 128, 0.55)"
+            : "rgba(229, 194, 123, 0.28)";
+          ctx.lineWidth = 1.5;
+          for (let r = 0; r < 4; r += 1) {
+            const ry = zone.y + 70 + r * 98;
+            const cx = zone.x + zone.width / 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - dir * 32, ry);
+            ctx.lineTo(cx + dir * 32, ry);
+            ctx.lineTo(cx + dir * 22, ry - 6);
+            ctx.moveTo(cx + dir * 32, ry);
+            ctx.lineTo(cx + dir * 22, ry + 6);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      const particles = wind.particles;
+      const stretch = 1 + Math.abs(wind.currentStrength) * 0.09;
       ctx.fillStyle = GM.CONFIG.COLORS.windParticle;
 
       for (let i = 0; i < particles.length; i += 1) {

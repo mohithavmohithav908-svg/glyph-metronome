@@ -239,20 +239,21 @@
       // Environmental hazard indicator (prominent warning for Level 2)
       const isLevel2 = state.levelProgression.currentLevel === 1;
       const gustActive = state.desertWinds.gustActive;
+      const warningActive = state.desertWinds.warningActive;
       if (isLevel2) {
         if (gustActive) {
           hudHazard.className = "hazard-pill is-danger";
           hudHazardText.textContent = "HAZARD: Gust Surge!";
+        } else if (warningActive) {
+          hudHazard.className = "hazard-pill is-danger";
+          hudHazardText.textContent = `WARNING: Gust Incoming ${state.desertWinds.direction > 0 ? "→" : "←"}`;
         } else {
           hudHazard.className = "hazard-pill is-caution";
           hudHazardText.textContent = "HAZARD: Crosswind & Twin Pendulums";
         }
-      } else if (gustActive) {
-        hudHazard.className = "hazard-pill is-caution";
-        hudHazardText.textContent = "Advisory: Wind Gust";
       } else {
         hudHazard.className = "hazard-pill is-calm";
-        hudHazardText.textContent = "Hazards: Low";
+        hudHazardText.textContent = "Hazards: Calm";
       }
     }
 

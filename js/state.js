@@ -128,6 +128,7 @@
 
       // Desert wind cycle and dust particle state
       desertWinds: {
+        enabled: true,
         direction: 1,
         baseStrength: 0,
         currentStrength: 0,
@@ -136,6 +137,9 @@
         gustInterval: 7,
         gustDuration: 2.5,
         gustActive: false,
+        warningActive: false,
+        warningLead: 2.0,
+        zones: [],
         label: "Calm",
         particles: createWindParticles(42, LOGICAL_WIDTH, LOGICAL_HEIGHT)
       },
@@ -379,6 +383,13 @@
     state.desertWinds.gustInterval = levelData.desertWinds.gustInterval;
     state.desertWinds.gustDuration = levelData.desertWinds.gustDuration;
     state.desertWinds.gustActive = false;
+    state.desertWinds.warningActive = false;
+    state.desertWinds.zones = state.desertWinds.enabled
+      ? [
+          { x: 240, width: 220, y: 120, height: 480, speed: 125 },
+          { x: 820, width: 200, y: 140, height: 460, speed: 105 }
+        ]
+      : [];
     state.desertWinds.label = levelData.desertWinds.label;
 
     // Score reset for the level run
