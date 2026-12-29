@@ -218,17 +218,23 @@
       }
 
       // 5. Objective progress tracker
-      const totalNodes = state.metronomeNodes.length;
-      const syncedNodes = state.score.nodesSynced;
-      const crystalDelivered = state.crystalPayload.delivered ? 1 : 0;
-      const totalObjectives = totalNodes + 1;
-      const doneObjectives = syncedNodes + crystalDelivered;
-      const objPct = totalObjectives > 0 ? Math.round((doneObjectives / totalObjectives) * 100) : 0;
-
-      teleObjVal.textContent = crystalDelivered
-        ? `${syncedNodes}/${totalNodes} • Delivered`
-        : `${syncedNodes}/${totalNodes} Nodes`;
-      teleObjBar.style.width = `${objPct}%`;
+      const obj = state.objectives;
+      if (obj) {
+        const objPct = Math.round((obj.completedCount / obj.totalCount) * 100);
+        teleObjVal.textContent = `${obj.completedCount}/${obj.totalCount} Done`;
+        teleObjBar.style.width = `${objPct}%`;
+      } else {
+        const totalNodes = state.metronomeNodes.length;
+        const syncedNodes = state.score.nodesSynced;
+        const crystalDelivered = state.crystalPayload.delivered ? 1 : 0;
+        const totalObjectives = totalNodes + 1;
+        const doneObjectives = syncedNodes + crystalDelivered;
+        const objPct = totalObjectives > 0 ? Math.round((doneObjectives / totalObjectives) * 100) : 0;
+        teleObjVal.textContent = crystalDelivered
+          ? `${syncedNodes}/${totalNodes} • Delivered`
+          : `${syncedNodes}/${totalNodes} Nodes`;
+        teleObjBar.style.width = `${objPct}%`;
+      }
 
       // Environmental hazard indicator (prominent warning for Level 2)
       const isLevel2 = state.levelProgression.currentLevel === 1;
@@ -304,7 +310,7 @@
       } else if (state.status === LEVEL_COMPLETE) {
         overlayKicker.textContent = state.levelProgression.levelName;
         overlayTitle.textContent = "Level Complete";
-        overlayMessage.textContent = `${state.statusReason || "Objective complete."} Level 2: Windward Arch is now unlocked.`;
+        overlayMessage.textContent = `${state.statusReason || "Objective complete."} Final Score: ${state.score.current}. Level 2: Windward Arch is now unlocked.`;
         btnPrimary.textContent = "Next Level";
         btnSecondary.textContent = "Replay";
         btnSecondary.hidden = false;

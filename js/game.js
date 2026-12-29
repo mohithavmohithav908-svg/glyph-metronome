@@ -229,6 +229,7 @@
       this._updateTiltingBeamsAndCrystal(dt);
       this._handleNodeClicks();
       this._updateTutorial(dt);
+      this._updateObjectives(dt);
     }
 
     _syncPointerState(dt) {
@@ -383,6 +384,9 @@
       if (this.state.tutorial && this.state.tutorial.active && this.state.tutorial.stepIndex === 2) {
         this.state.tutorial.didSlideWeight = true;
       }
+      if (this.state.objectives) {
+        this.state.objectives.weightAdjusted = true;
+      }
       this._emitState(true);
     }
 
@@ -425,6 +429,48 @@
           tut.completed = true;
           tut.active = false;
         }
+      }
+    }
+
+    _updateObjectives(dt) {
+      const obj = this.state.objectives;
+      if (!obj || this.state.status !== GM.CONFIG.GAME_STATES.PLAYING) {
+        return;
+      }
+
+      if (this.state.score.nodesSynced >= obj.nodesGoal && !obj.nodesDone) {
+        obj.nodesDone = true;
+        this.state.score.current += 100;
+      }
+
+      if (!obj.syncDone && this.state.platformTempo.syncState === "synced") {
+        obj.syncTime = Math.min(obj.syncGoal, obj.syncTime + dt);
+        if (obj.syncTime >= obj.syncGoal) {
+          obj.syncDone = true;
+          this.state.score.current += 150;
+        }
+      }
+
+      const crystal = this.state.crystalPayload;
+      if (!obj.balanceDone && !crystal.falling && !crystal.unsafeWarning && crystal.integrity >= 50) {
+        obj.balanceTime = Math.min(obj.balanceGoal, obj.balanceTime + dt);
+        if (obj.balanceTime >= obj.balanceGoal) {
+          obj.balanceDone = true;
+          this.state.score.current += 150;
+        }
+      }
+
+      obj.completedCount =
+        (obj.weightAdjusted ? 1 : 0) +
+        (obj.syncDone ? 1 : 0) +
+        (obj.balanceDone ? 1 : 0) +
+        (obj.nodesDone ? 1 : 0);
+
+      if (this.state.levelProgression.currentLevel === 0 && obj.completedCount >= obj.totalCount) {
+        const timeBonus = Math.round(this.state.timer.remaining * 2);
+        this.state.score.current += timeBonus;
+        this.state.crystalPayload.delivered = true;
+        this.triggerWin(`All Level 1 objectives complete! Final Score: ${this.state.score.current} (+${timeBonus} time bonus).`);
       }
     }
 

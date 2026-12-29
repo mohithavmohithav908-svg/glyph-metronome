@@ -439,6 +439,21 @@
       };
     }
 
+    // Objective progress tracker for the current level
+    state.objectives = {
+      weightAdjusted: false,
+      syncTime: 0,
+      syncGoal: levelData.index === 0 ? 4.0 : 6.0,
+      syncDone: false,
+      balanceTime: 0,
+      balanceGoal: levelData.index === 0 ? 5.0 : 7.0,
+      balanceDone: false,
+      nodesGoal: 1,
+      nodesDone: false,
+      completedCount: 0,
+      totalCount: 4
+    };
+
     state.statusMessage = "";
     state.statusReason = "";
   }
