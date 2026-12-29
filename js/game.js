@@ -428,39 +428,48 @@
       const tempo = this.state.platformTempo;
       const halfLen = beam.length / 2;
 
-      // 1. Beam torque from player standing on it + platform timing desync
-      let playerTorque = 0;
+      // 1. Beam torque from player balance controls, standing position, crystal offset & tempo sync
+      let playerTorque = this.input.getBeamBalanceAxis() * 1.15;
       if (player && this.state.collisions.onBeamId === beam.id) {
         const playerOffset = (player.x + player.width / 2 - beam.fulcrumX) / halfLen;
-        playerTorque = playerOffset * 0.85;
+        playerTorque += playerOffset * 0.65;
       }
 
-      const desyncAmp = tempo.syncState === "synced" ? 0.04 : tempo.syncState === "near" ? 0.24 : 0.48;
+      const desyncAmp = tempo.syncState === "synced" ? 0.025 : tempo.syncState === "near" ? 0.22 : 0.46;
       const rhythmTilt = Math.sin((tempo.currentBeat + tempo.beatPhase) * Math.PI * 0.5) * desyncAmp;
-      const crystalTorque = (crystal.beamOffset / halfLen) * 0.35;
+      const crystalTorque = (crystal.beamOffset / halfLen) * 0.28;
 
-      const restoring = -beam.angle * 2.2;
+      const restoring = -beam.angle * (tempo.syncState === "synced" ? 2.8 : 1.9);
       beam.angularVelocity += (playerTorque + rhythmTilt + crystalTorque + restoring) * dt;
       beam.angularVelocity *= Math.pow(beam.damping || 0.92, dt * 60);
       beam.angle = GM.Collision.clamp(beam.angle + beam.angularVelocity * dt, -beam.maxAngle, beam.maxAngle);
 
-      // 2. Crystal balance physics along the tilting beam
+      // 2. Crystal balance physics along the tilting beam (clamped for realistic, recoverable feel)
       if (!crystal.falling) {
-        if (Math.abs(beam.angle) < 0.035 && Math.abs(crystal.beamOffset) < 18) {
-          // Gentle centering when beam is balanced
-          crystal.beamVelocity += (-crystal.beamOffset * 2.4) * dt;
+        if (Math.abs(beam.angle) < 0.045 && Math.abs(crystal.beamOffset) < 28) {
+          // Gentle self-centering when beam is nearly balanced
+          crystal.beamVelocity += (-crystal.beamOffset * 2.8) * dt;
         } else {
-          crystal.beamVelocity += Math.sin(beam.angle) * 420 * dt;
+          crystal.beamVelocity += Math.sin(beam.angle) * 340 * dt;
         }
-        crystal.beamVelocity *= Math.pow(0.94, dt * 60);
+        crystal.beamVelocity *= Math.pow(0.93, dt * 60);
+        // Prevent unrealistic runaway velocity so small errors are recoverable
+        crystal.beamVelocity = GM.Collision.clamp(crystal.beamVelocity, -145, 145);
         crystal.beamOffset += crystal.beamVelocity * dt;
 
         const normPos = Math.abs(crystal.beamOffset) / halfLen;
-        crystal.unsafeWarning = normPos >= 0.65;
+        crystal.normOffset = normPos;
+        crystal.unsafeWarning = normPos >= 0.62;
+
+        // Stability responds directly to metronome synchronization & beam centering
         if (crystal.unsafeWarning) {
-          crystal.integrity = Math.max(0, crystal.integrity - dt * 18);
+          crystal.integrity = Math.max(0, crystal.integrity - dt * (tempo.syncState === "synced" ? 10 : 22));
+        } else if (tempo.syncState === "synced") {
+          crystal.integrity = Math.min(crystal.maxIntegrity, crystal.integrity + dt * 10);
+        } else if (tempo.syncState === "near") {
+          crystal.integrity = Math.max(0, crystal.integrity - dt * 2.5);
         } else {
-          crystal.integrity = Math.min(crystal.maxIntegrity, crystal.integrity + dt * 6);
+          crystal.integrity = Math.max(0, crystal.integrity - dt * 6.5);
         }
 
         // Project crystal onto beam surface

@@ -165,17 +165,22 @@
         teleWeightVal.textContent = `${ratioPct}% • ${intervalMs}ms`;
       }
 
-      // 2. Crystal stability meter
+      // 2. Crystal stability meter with live balance status
       const stability = Math.max(
         0,
         Math.min(100, Math.round((state.crystalPayload.integrity / state.crystalPayload.maxIntegrity) * 100))
       );
-      teleCrystalVal.textContent = `${stability}%`;
+      const statusLabel = state.crystalPayload.unsafeWarning
+        ? "CRITICAL"
+        : state.platformTempo.syncState === "synced"
+          ? "STABLE"
+          : "DRIFT";
+      teleCrystalVal.textContent = `${statusLabel} • ${stability}%`;
       teleCrystalBar.style.width = `${stability}%`;
-      if (stability >= 60) {
+      if (stability >= 60 && !state.crystalPayload.unsafeWarning) {
         teleCrystalVal.className = "tele-val tele-teal";
         teleCrystalBar.className = "meter-fill fill-teal";
-      } else if (stability >= 30) {
+      } else if (stability >= 30 && !state.crystalPayload.unsafeWarning) {
         teleCrystalVal.className = "tele-val tele-amber";
         teleCrystalBar.className = "meter-fill fill-amber";
       } else {

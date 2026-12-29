@@ -145,6 +145,13 @@
       return up + down;
     }
 
+    getBeamBalanceAxis() {
+      // J / Comma tilts beam left, L / Period tilts beam right to center the crystal
+      const left = this.isDown("KeyJ") || this.isDown("Comma") ? -1 : 0;
+      const right = this.isDown("KeyL") || this.isDown("Period") ? 1 : 0;
+      return left + right;
+    }
+
     consumeClick() {
       if (!this.mouse.clicked) {
         return null;
