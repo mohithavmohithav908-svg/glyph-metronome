@@ -10,23 +10,25 @@
       index: 0,
       id: "level-1",
       name: "Sunwell Courtyard",
-      subtitle: "Level 1 — Sandstone Basin & Steady Tempo",
-      timeLimit: 120,
+      subtitle: "Level 1 — Introduction Stage (Calm Winds & Steady Tempo)",
+      timeLimit: 150,
       playerSpawn: { x: 112, y: 514 },
       platformTempo: {
         bpm: 92,
         targetBpm: 92,
-        syncTolerance: 10,
-        shiftInterval: 18,
-        tempoShifts: [92, 108, 84]
+        syncTolerance: 14,
+        nearTolerance: 28,
+        shiftInterval: 24,
+        tempoShifts: [92, 100, 92]
       },
       desertWinds: {
+        enabled: false,
         direction: 1,
-        baseStrength: 18,
-        maxStrength: 45,
-        gustInterval: 8,
-        gustDuration: 2.5,
-        label: "Light Breeze"
+        baseStrength: 0,
+        maxStrength: 0,
+        gustInterval: 999,
+        gustDuration: 0,
+        label: "Calm"
       },
       sandstone: {
         skyVariant: "dawn",

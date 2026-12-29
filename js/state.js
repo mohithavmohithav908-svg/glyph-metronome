@@ -362,6 +362,7 @@
     };
 
     // Desert winds (preserve particle pool)
+    state.desertWinds.enabled = levelData.desertWinds.enabled !== false;
     state.desertWinds.direction = levelData.desertWinds.direction;
     state.desertWinds.baseStrength = levelData.desertWinds.baseStrength;
     state.desertWinds.currentStrength = levelData.desertWinds.baseStrength;

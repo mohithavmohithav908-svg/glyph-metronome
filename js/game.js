@@ -600,6 +600,14 @@
       const w = GM.CONFIG.LOGICAL_WIDTH;
       const h = GM.CONFIG.LOGICAL_HEIGHT;
 
+      if (wind.enabled === false) {
+        wind.gustActive = false;
+        wind.gustTimer = 0;
+        wind.currentStrength = 0;
+        wind.label = "Calm";
+        return;
+      }
+
       wind.gustTimer += dt;
       if (wind.gustActive && wind.gustTimer >= wind.gustDuration) {
         wind.gustActive = false;
