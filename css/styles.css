@@ -8,6 +8,7 @@
   --text-light: #e9d7bc;
   --text-muted: #ae8f69;
   --accent-gold: #cfa055;
+  --accent-gold-bright: #ecd08c;
   --accent-teal: #52e5d4;
   --accent-coral: #c95b3c;
   --radius: 10px;
@@ -24,8 +25,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse at top, #2a1910 0%, #140c08 55%, var(--bg-void) 100%);
+  background: radial-gradient(ellipse at top, #2a1910 0%, #140c08 55%, var(--bg-void) 100%);
   color: var(--text-light);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
@@ -40,6 +40,7 @@ body {
   margin: 0 auto;
 }
 
+/* HUD Bar */
 .hud-bar {
   display: flex;
   flex-wrap: wrap;
@@ -103,6 +104,7 @@ body {
   gap: 8px;
 }
 
+/* Canvas Stage */
 .stage-wrap {
   flex: 1;
   display: flex;
@@ -133,6 +135,434 @@ body {
   cursor: crosshair;
 }
 
+/* =========================================================
+   Title Screen (Horror Ancient Desert Temple)
+   ========================================================= */
+.title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 42px;
+  background:
+    radial-gradient(circle at 26% 52%, rgba(82, 229, 212, 0.08) 0%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(ellipse at center, rgba(16, 10, 6, 0.36) 0%, rgba(7, 4, 2, 0.84) 100%);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(1.015);
+  transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s ease;
+  z-index: 4;
+}
+
+.title-screen.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+/* Drifting atmospheric background glyphs */
+.title-ambient-glyphs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-glyph {
+  position: absolute;
+  font-family: Georgia, serif;
+  color: rgba(207, 160, 85, 0.2);
+  text-shadow: 0 0 14px rgba(82, 229, 212, 0.25);
+  animation: glyphDrift 7s ease-in-out infinite;
+}
+
+.ambient-glyph.g1 { top: 10%; left: 7%; font-size: 28px; color: rgba(82, 229, 212, 0.24); animation-delay: 0s; }
+.ambient-glyph.g2 { top: 22%; right: 8%; font-size: 24px; animation-delay: 1.4s; }
+.ambient-glyph.g3 { bottom: 16%; left: 9%; font-size: 32px; animation-delay: 2.2s; }
+.ambient-glyph.g4 { bottom: 12%; right: 11%; font-size: 26px; color: rgba(82, 229, 212, 0.22); animation-delay: 3.1s; }
+.ambient-glyph.g5 { top: 62%; left: 3%; font-size: 20px; animation-delay: 0.9s; }
+.ambient-glyph.g6 { top: 11%; left: 48%; font-size: 22px; animation-delay: 2.8s; }
+
+.title-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(210px, 290px) minmax(320px, 520px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 5vw, 68px);
+  width: 100%;
+  max-width: 920px;
+}
+
+/* Obelisk Illustration Showcase */
+.obelisk-showcase {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(290px, 54vh, 450px);
+}
+
+.obelisk-aura {
+  position: absolute;
+  width: 240px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(82, 229, 212, 0.2) 0%, rgba(207, 160, 85, 0.08) 48%, rgba(0, 0, 0, 0) 74%);
+  animation: auraBreath 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.obelisk-svg {
+  position: relative;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78));
+}
+
+.obelisk-orbit {
+  transform-origin: 130px 148px;
+  animation: orbitSpin 28s linear infinite;
+}
+
+.obelisk-halo-pulse {
+  transform-origin: 130px 108px;
+  animation: haloPulse 3.2s ease-in-out infinite;
+}
+
+.obelisk-vein {
+  animation: veinPulse 2.4s ease-in-out infinite;
+}
+
+.obelisk-crown {
+  animation: crownFloat 3.4s ease-in-out infinite;
+}
+
+.obelisk-glyph {
+  fill: #9cf8ec;
+  opacity: 0.4;
+  animation: carvedGlyphGlow 3.6s ease-in-out infinite;
+}
+.obelisk-glyph.og1 { animation-delay: 0s; }
+.obelisk-glyph.og2 { animation-delay: 0.65s; }
+.obelisk-glyph.og3 { animation-delay: 1.3s; }
+.obelisk-glyph.og4 { animation-delay: 1.95s; }
+.obelisk-glyph.og5 { animation-delay: 2.6s; }
+
+/* Title Right Panel */
+.title-panel {
+  position: relative;
+  padding: 28px 32px;
+  background: linear-gradient(180deg, rgba(31, 19, 12, 0.88) 0%, rgba(16, 10, 7, 0.92) 100%);
+  border: 1px solid rgba(184, 139, 70, 0.62);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(236, 208, 140, 0.24),
+    0 0 42px rgba(82, 229, 212, 0.08);
+  min-height: 360px;
+  display: grid;
+  align-items: center;
+}
+
+.title-subview {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.26s ease, transform 0.26s ease, visibility 0.26s ease;
+}
+
+.title-subview.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.title-kicker {
+  margin: 0 0 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-teal);
+  text-shadow: 0 0 10px rgba(82, 229, 212, 0.35);
+}
+
+.title-heading {
+  margin: 0 0 12px;
+  font-family: Georgia, "Palatino Linotype", serif;
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.title-word-top,
+.title-word-bottom {
+  display: block;
+  background: linear-gradient(180deg, #f5e0a8 0%, #cfa055 58%, #8e6326 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85));
+}
+
+.title-word-top {
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+  letter-spacing: 0.22em;
+}
+
+.title-word-bottom {
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  letter-spacing: 0.1em;
+}
+
+.title-subhead {
+  margin: 0 0 16px;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 1.75rem;
+  letter-spacing: 0.05em;
+  color: var(--accent-gold-bright);
+}
+
+.title-desc {
+  margin: 0 0 16px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #dfd0b8;
+}
+
+.title-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(82, 229, 212, 0.09);
+  border: 1px solid rgba(82, 229, 212, 0.3);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.title-selected-pill strong {
+  color: var(--accent-teal);
+  font-weight: 600;
+}
+
+.title-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-title-play {
+  width: 100%;
+  padding: 13px 22px;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-title-play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 245, 214, 0.35) 50%, transparent 75%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+
+.btn-title-play:hover::after {
+  transform: translateX(120%);
+}
+
+.btn-rune {
+  font-size: 1.15rem;
+}
+
+.title-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-title-nav {
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  border-color: rgba(184, 139, 70, 0.55);
+  background: rgba(43, 27, 18, 0.85);
+}
+
+.btn-title-nav:hover:not(:disabled) {
+  border-color: var(--accent-teal);
+  box-shadow: 0 0 16px rgba(82, 229, 212, 0.22);
+}
+
+.btn-title-back {
+  margin-top: 16px;
+}
+
+/* Level Selection Cards */
+.level-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.level-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-sand);
+  background: rgba(24, 15, 10, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.level-card.is-unlocked:hover {
+  border-color: var(--accent-gold-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.level-card.is-selected {
+  border-color: var(--accent-teal);
+  box-shadow: 0 0 18px rgba(82, 229, 212, 0.18);
+}
+
+.level-card.is-locked {
+  opacity: 0.64;
+  border-style: dashed;
+  background: rgba(15, 9, 6, 0.8);
+}
+
+.level-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.level-card-num {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-gold);
+}
+
+.level-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.badge-available {
+  color: #102b28;
+  background: var(--accent-teal);
+}
+
+.badge-completed {
+  color: #1c1206;
+  background: var(--accent-gold-bright);
+}
+
+.badge-locked {
+  color: #d6a494;
+  background: rgba(201, 91, 60, 0.22);
+  border: 1px solid rgba(201, 91, 60, 0.45);
+}
+
+.lock-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.level-card-title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-light);
+}
+
+.level-card-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.level-card-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* Controls View */
+.controls-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.control-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(24, 15, 10, 0.78);
+  border: 1px solid rgba(107, 76, 45, 0.45);
+}
+
+.keycaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-gold-bright);
+  background: #2b1c12;
+  border: 1px solid rgba(207, 160, 85, 0.55);
+  box-shadow: 0 2px 0 #120a05;
+}
+
+.control-desc {
+  font-size: 0.84rem;
+  color: var(--text-light);
+  text-align: right;
+}
+
+/* Compact In-Game Overlay (Pause / Win / Lose) */
 .overlay {
   position: absolute;
   inset: 0;
@@ -142,15 +572,20 @@ body {
   padding: 20px;
   background: radial-gradient(circle at center, rgba(16, 10, 6, 0.45) 0%, rgba(8, 5, 3, 0.78) 100%);
   backdrop-filter: blur(2.5px);
-  transition: opacity 0.2s ease;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+  z-index: 5;
 }
 
 .overlay.is-hidden {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .overlay-card {
-  max-width: 530px;
+  max-width: 520px;
   width: 100%;
   padding: 28px 30px;
   text-align: center;
@@ -161,6 +596,12 @@ body {
     0 24px 60px rgba(0, 0, 0, 0.72),
     inset 0 1px 0 rgba(229, 194, 123, 0.25),
     0 0 36px rgba(82, 229, 212, 0.08);
+  transform: translateY(0);
+  transition: transform 0.28s ease;
+}
+
+.overlay.is-hidden .overlay-card {
+  transform: translateY(10px);
 }
 
 .overlay-kicker {
@@ -173,7 +614,7 @@ body {
 
 .overlay-title {
   margin: 0 0 10px;
-  font-size: 2.15rem;
+  font-size: 2rem;
   letter-spacing: 0.03em;
   line-height: 1.1;
   color: var(--accent-gold);
@@ -187,24 +628,14 @@ body {
   color: var(--text-light);
 }
 
-.overlay-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.overlay-meta.is-hidden {
-  display: none;
-}
-
 .overlay-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
 }
 
+/* Shared Buttons */
 .btn {
   appearance: none;
   border: 1px solid var(--border-sand);
@@ -216,13 +647,13 @@ body {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
 }
 
 .btn:hover:not(:disabled) {
   background: #3a2518;
   border-color: var(--accent-gold);
-  box-shadow: 0 0 14px rgba(207, 160, 85, 0.2);
+  box-shadow: 0 0 14px rgba(207, 160, 85, 0.22);
 }
 
 .btn:active:not(:disabled) {
@@ -235,7 +666,7 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
@@ -262,18 +693,13 @@ body {
 }
 
 .btn-ghost {
-  font-size: 0.8rem;
-  padding: 7px 11px;
+  font-size: 0.82rem;
+  padding: 7px 12px;
   color: var(--text-muted);
+  background: rgba(24, 15, 10, 0.65);
 }
 
-.btn-ghost.is-active {
-  color: var(--text-light);
-  border-color: var(--accent-teal);
-  background: rgba(82, 229, 212, 0.12);
-  box-shadow: 0 0 12px rgba(82, 229, 212, 0.18);
-}
-
+/* Footer */
 .controls-bar {
   display: flex;
   flex-wrap: wrap;
@@ -290,6 +716,86 @@ body {
 .controls-bar strong {
   color: var(--accent-gold);
   font-weight: 600;
+}
+
+/* Keyframe Animations */
+@keyframes glyphDrift {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.16; }
+  50% { transform: translateY(-14px) scale(1.08); opacity: 0.38; }
+}
+
+@keyframes auraBreath {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes haloPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.65; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes veinPulse {
+  0%, 100% { opacity: 0.58; }
+  50% { opacity: 1; }
+}
+
+@keyframes crownFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes carvedGlyphGlow {
+  0%, 100% { opacity: 0.3; fill: #cfa055; }
+  50% { opacity: 1; fill: #b8fff6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-glyph,
+  .obelisk-aura,
+  .obelisk-orbit,
+  .obelisk-halo-pulse,
+  .obelisk-vein,
+  .obelisk-crown,
+  .obelisk-glyph {
+    animation: none;
+  }
+
+  .title-screen,
+  .title-subview,
+  .overlay,
+  .overlay-card,
+  .btn-title-play::after {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .title-screen {
+    padding: 16px;
+  }
+
+  .title-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .obelisk-showcase {
+    height: 150px;
+  }
+
+  .title-panel {
+    padding: 18px 20px;
+    min-height: 0;
+  }
+
+  .level-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {

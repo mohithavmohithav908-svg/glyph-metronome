@@ -53,18 +53,38 @@
       window.removeEventListener("resize", this._boundResize);
     }
 
-    loadLevel(levelIndex, nextStatus) {
+    isLevelUnlocked(levelIndex) {
+      return levelIndex >= 0 && levelIndex < GM.LEVELS.length && levelIndex <= this.state.levelProgression.unlockedLevel;
+    }
+
+    isLevelCompleted(levelIndex) {
+      return this.state.levelProgression.completedLevels.includes(levelIndex);
+    }
+
+    loadLevel(levelIndex, nextStatus, options) {
+      const opts = options || {};
       const clampedIndex = Math.max(0, Math.min(GM.LEVELS.length - 1, levelIndex));
+      if (!opts.force && !this.isLevelUnlocked(clampedIndex)) {
+        return false;
+      }
       const levelData = GM.LEVELS[clampedIndex];
       GM.applyLevelToState(this.state, levelData, { preserveBest: true });
       this.state.status = nextStatus || GM.CONFIG.GAME_STATES.TITLE;
       this.state.timer.running = this.state.status === GM.CONFIG.GAME_STATES.PLAYING;
       this._emitState(true);
+      return true;
+    }
+
+    returnToTitle() {
+      const current = this.state.levelProgression.currentLevel;
+      const safeIndex = this.isLevelUnlocked(current) ? current : 0;
+      this.loadLevel(safeIndex, GM.CONFIG.GAME_STATES.TITLE, { force: true });
     }
 
     startGame(levelIndex) {
-      const targetIndex =
+      const requested =
         typeof levelIndex === "number" ? levelIndex : this.state.levelProgression.currentLevel;
+      const targetIndex = this.isLevelUnlocked(requested) ? requested : 0;
       this.loadLevel(targetIndex, GM.CONFIG.GAME_STATES.PLAYING);
     }
 
@@ -74,7 +94,7 @@
 
     nextLevel() {
       const nextIndex = this.state.levelProgression.currentLevel + 1;
-      if (nextIndex < GM.LEVELS.length) {
+      if (nextIndex < GM.LEVELS.length && this.isLevelUnlocked(nextIndex)) {
         this.loadLevel(nextIndex, GM.CONFIG.GAME_STATES.PLAYING);
       } else {
         this.loadLevel(0, GM.CONFIG.GAME_STATES.PLAYING);
@@ -172,7 +192,7 @@
 
       if (this.input.wasPressed("Digit1")) {
         this.loadLevel(0, this.state.status === PLAYING ? PLAYING : TITLE);
-      } else if (this.input.wasPressed("Digit2")) {
+      } else if (this.input.wasPressed("Digit2") && this.isLevelUnlocked(1)) {
         this.loadLevel(1, this.state.status === PLAYING ? PLAYING : TITLE);
       }
 

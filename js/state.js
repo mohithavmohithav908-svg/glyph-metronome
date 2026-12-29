@@ -147,11 +147,11 @@
         running: false
       },
 
-      // Two-level progression state
+      // Two-level progression state (Level 2 starts locked until Level 1 is completed)
       levelProgression: {
         currentLevel: 0,
         totalLevels: TOTAL_LEVELS,
-        unlockedLevel: 1,
+        unlockedLevel: 0,
         completedLevels: [],
         levelName: "",
         levelSubtitle: ""

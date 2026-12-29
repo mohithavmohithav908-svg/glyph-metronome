@@ -43,6 +43,7 @@
       </div>
 
       <div class="hud-actions">
+        <button type="button" class="btn btn-small" id="btn-hud-title" disabled>Title</button>
         <button type="button" class="btn btn-small" id="btn-pause" disabled>Pause</button>
         <button type="button" class="btn btn-small" id="btn-restart" disabled>Restart</button>
       </div>
@@ -57,20 +58,228 @@
           aria-label="Glyph Metronome 2D game canvas"
         ></canvas>
 
-        <div class="overlay" id="overlay" role="dialog" aria-live="polite">
-          <div class="overlay-card">
-            <p class="overlay-kicker" id="overlay-kicker">Milestone 1 Architecture</p>
-            <h1 class="overlay-title" id="overlay-title">Glyph Metronome</h1>
-            <p class="overlay-message" id="overlay-message">
-              Foundational sandstone temple scene, game loop, entity state architecture, input handlers, collision helpers, and two level layouts initialized.
-            </p>
-            <div class="overlay-meta" id="overlay-meta">
-              <button type="button" class="btn btn-ghost is-active" id="btn-select-l1">Level 1: Sunwell Courtyard</button>
-              <button type="button" class="btn btn-ghost" id="btn-select-l2">Level 2: Windward Arch</button>
+        <!-- Dedicated Horror-Themed Title Screen -->
+        <section class="title-screen is-visible" id="title-screen" data-view="home" aria-label="Glyph Metronome title screen">
+          <div class="title-ambient-glyphs" aria-hidden="true">
+            <span class="ambient-glyph g1">◈</span>
+            <span class="ambient-glyph g2">⟁</span>
+            <span class="ambient-glyph g3">⧖</span>
+            <span class="ambient-glyph g4">ᛟ</span>
+            <span class="ambient-glyph g5">⌬</span>
+            <span class="ambient-glyph g6">☉</span>
+          </div>
+
+          <div class="title-layout">
+            <!-- Ancient Sandstone Obelisk Illustration -->
+            <div class="obelisk-showcase" aria-hidden="true">
+              <div class="obelisk-aura"></div>
+              <svg class="obelisk-svg" viewBox="0 0 260 440" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="obeliskStoneLeft" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#b99364" />
+                    <stop offset="100%" stop-color="#765336" />
+                  </linearGradient>
+                  <linearGradient id="obeliskStoneRight" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#533722" />
+                    <stop offset="100%" stop-color="#1f120a" />
+                  </linearGradient>
+                  <linearGradient id="goldCap" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f0cf88" />
+                    <stop offset="55%" stop-color="#b8883f" />
+                    <stop offset="100%" stop-color="#5e4019" />
+                  </linearGradient>
+                  <linearGradient id="runeBeam" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#b8fff6" />
+                    <stop offset="55%" stop-color="#52e5d4" />
+                    <stop offset="100%" stop-color="#176e66" />
+                  </linearGradient>
+                  <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#b8fff6" stop-opacity="0.95" />
+                    <stop offset="45%" stop-color="#52e5d4" stop-opacity="0.4" />
+                    <stop offset="100%" stop-color="#52e5d4" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <!-- Orbiting astrolabe halo -->
+                <g class="obelisk-orbit">
+                  <circle cx="130" cy="148" r="76" fill="none" stroke="rgba(207,160,85,0.38)" stroke-width="1.2" stroke-dasharray="6 9" />
+                  <circle cx="130" cy="148" r="94" fill="none" stroke="rgba(82,229,212,0.2)" stroke-width="1" stroke-dasharray="2 12" />
+                  <polygon points="130,66 135,72 130,78 125,72" fill="#e5c27b" opacity="0.85" />
+                  <polygon points="130,218 135,224 130,230 125,224" fill="#52e5d4" opacity="0.85" />
+                </g>
+
+                <!-- Spectral light halo behind capstone -->
+                <circle cx="130" cy="108" r="68" fill="url(#eyeGlow)" class="obelisk-halo-pulse" />
+
+                <!-- Stepped sandstone plinth -->
+                <rect x="44" y="388" width="172" height="22" rx="2" fill="#2c1b11" stroke="#120a05" stroke-width="2" />
+                <rect x="44" y="388" width="172" height="4" fill="#cfa572" opacity="0.55" />
+                <rect x="64" y="366" width="132" height="24" rx="2" fill="#4d331f" stroke="#120a05" stroke-width="2" />
+                <rect x="64" y="366" width="132" height="4" fill="#dfc298" opacity="0.65" />
+
+                <!-- Left sunlit face & right shadowed face -->
+                <polygon points="84,368 99,98 130,38 130,368" fill="url(#obeliskStoneLeft)" stroke="#1a0f08" stroke-width="2" />
+                <polygon points="130,38 161,98 176,368 130,368" fill="url(#obeliskStoneRight)" stroke="#1a0f08" stroke-width="2" />
+
+                <!-- Carved antique gold pyramidion cap -->
+                <polygon points="130,38 99,98 130,104" fill="url(#goldCap)" stroke="#24160b" stroke-width="1.5" />
+                <polygon points="130,38 161,98 130,104" fill="#7c5624" stroke="#24160b" stroke-width="1.5" />
+
+                <!-- Weathered cracks and horizontal stone seams -->
+                <g stroke="#1b1008" stroke-width="1.4" opacity="0.7" fill="none">
+                  <path d="M95 162 L112 169 L106 183" />
+                  <path d="M167 235 L149 246 L154 261" />
+                  <path d="M89 294 L110 288" />
+                  <path d="M94 212 L130 212" opacity="0.45" />
+                  <path d="M130 278 L171 278" opacity="0.45" />
+                </g>
+
+                <!-- Recessed spectral rune channel -->
+                <rect x="126.5" y="114" width="7" height="232" rx="3" fill="#0d1b19" />
+                <rect x="128" y="118" width="4" height="224" rx="2" fill="url(#runeBeam)" class="obelisk-vein" />
+
+                <!-- Carved glowing glyphs along the obelisk shaft -->
+                <g class="obelisk-glyphs" font-family="Georgia, serif" text-anchor="middle" font-size="20">
+                  <text x="130" y="154" class="obelisk-glyph og1">☉</text>
+                  <text x="130" y="206" class="obelisk-glyph og2">◈</text>
+                  <text x="130" y="258" class="obelisk-glyph og3">⟁</text>
+                  <text x="130" y="310" class="obelisk-glyph og4">⧖</text>
+                  <text x="130" y="352" class="obelisk-glyph og5">ᛟ</text>
+                </g>
+
+                <!-- Floating crown crystal above the apex -->
+                <g class="obelisk-crown">
+                  <polygon points="130,6 140,22 130,36 120,22" fill="#52e5d4" stroke="#d8fffb" stroke-width="1.2" />
+                  <polygon points="130,10 134,22 130,31 124,22" fill="#c7fff8" />
+                </g>
+              </svg>
             </div>
+
+            <!-- Right Interactive Panel -->
+            <div class="title-panel">
+              <!-- HOME VIEW -->
+              <div class="title-subview is-active" id="title-view-home">
+                <p class="title-kicker">◈ Ancient Desert Sanctum ◈</p>
+                <h1 class="title-heading">
+                  <span class="title-word-top">Glyph</span>
+                  <span class="title-word-bottom">Metronome</span>
+                </h1>
+                <p class="title-desc">
+                  Carry the cursed crystal through forgotten sandstone ruins.
+                  Move to the relentless beat of ancient pendulums, awaken the
+                  carved obelisks, and escape the desert winds before silence falls.
+                </p>
+
+                <div class="title-selected-pill" id="title-selected-pill">
+                  Ready: <strong>Level 1 — Sunwell Courtyard</strong>
+                </div>
+
+                <div class="title-menu-actions">
+                  <button type="button" class="btn btn-primary btn-title-play" id="btn-title-play">
+                    <span class="btn-rune" aria-hidden="true">▸</span> Play
+                  </button>
+                  <div class="title-secondary-row">
+                    <button type="button" class="btn btn-title-nav" id="btn-title-levels">
+                      Level Selection
+                    </button>
+                    <button type="button" class="btn btn-title-nav" id="btn-title-controls">
+                      Controls
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LEVEL SELECTION VIEW -->
+              <div class="title-subview" id="title-view-levels" aria-hidden="true">
+                <p class="title-kicker">Choose Your Sanctuary</p>
+                <h2 class="title-subhead">Level Selection</h2>
+
+                <div class="level-cards">
+                  <article class="level-card is-unlocked is-selected" id="card-level-1">
+                    <div class="level-card-head">
+                      <span class="level-card-num">Level 1</span>
+                      <span class="level-status-badge badge-available" id="badge-level-1">Available</span>
+                    </div>
+                    <h3 class="level-card-title">Sunwell Courtyard</h3>
+                    <p class="level-card-meta">92 BPM &bull; 120s &bull; Steady Tempo</p>
+                    <button type="button" class="btn btn-small btn-primary level-card-btn" id="btn-select-l1">
+                      Play Level 1
+                    </button>
+                  </article>
+
+                  <article class="level-card is-locked" id="card-level-2">
+                    <div class="level-card-head">
+                      <span class="level-card-num">Level 2</span>
+                      <span class="level-status-badge badge-locked" id="badge-level-2">
+                        <svg class="lock-icon" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M4 7V5a4 4 0 0 1 8 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm2 0h4V5a2 2 0 1 0-4 0v2z" fill="currentColor" />
+                        </svg>
+                        Locked
+                      </span>
+                    </div>
+                    <h3 class="level-card-title">Windward Arch</h3>
+                    <p class="level-card-meta" id="meta-level-2">Complete Level 1 to unlock</p>
+                    <button type="button" class="btn btn-small level-card-btn" id="btn-select-l2" disabled>
+                      Locked
+                    </button>
+                  </article>
+                </div>
+
+                <button type="button" class="btn btn-ghost btn-title-back" id="btn-levels-back">
+                  ← Back to Title
+                </button>
+              </div>
+
+              <!-- CONTROLS VIEW -->
+              <div class="title-subview" id="title-view-controls" aria-hidden="true">
+                <p class="title-kicker">Temple Navigation</p>
+                <h2 class="title-subhead">Controls</h2>
+
+                <div class="controls-grid">
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span>
+                    <span class="control-desc">Move across sandstone ledges</span>
+                  </div>
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd></span>
+                    <span class="control-desc">Jump</span>
+                  </div>
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>Mouse</kbd></span>
+                    <span class="control-desc">Aim &amp; click metronome nodes</span>
+                  </div>
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>P</kbd> / <kbd>Esc</kbd></span>
+                    <span class="control-desc">Pause or resume</span>
+                  </div>
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>H</kbd></span>
+                    <span class="control-desc">Toggle hitbox debug view</span>
+                  </div>
+                  <div class="control-item">
+                    <span class="keycaps"><kbd>1</kbd> / <kbd>2</kbd></span>
+                    <span class="control-desc">Switch unlocked levels</span>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-ghost btn-title-back" id="btn-controls-back">
+                  ← Back to Title
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Compact Overlay for Pause / Level Complete / Victory / Defeat -->
+        <div class="overlay is-hidden" id="overlay" role="dialog" aria-live="polite" aria-hidden="true">
+          <div class="overlay-card">
+            <p class="overlay-kicker" id="overlay-kicker">Level Status</p>
+            <h2 class="overlay-title" id="overlay-title">Paused</h2>
+            <p class="overlay-message" id="overlay-message"></p>
             <div class="overlay-actions">
-              <button type="button" class="btn btn-primary" id="btn-primary">Start Level</button>
+              <button type="button" class="btn btn-primary" id="btn-primary">Resume</button>
               <button type="button" class="btn btn-secondary" id="btn-secondary" hidden>Restart</button>
+              <button type="button" class="btn btn-ghost" id="btn-return-title">Title Screen</button>
             </div>
           </div>
         </div>
@@ -83,7 +292,7 @@
       <span><strong>Mouse:</strong> Aim &amp; Click Nodes</span>
       <span><strong>Pause:</strong> P / Esc</span>
       <span><strong>Hitboxes:</strong> H</span>
-      <span><strong>Switch Level:</strong> 1 / 2</span>
+      <span><strong>Switch Level:</strong> 1 / 2 (unlocked)</span>
     </footer>
   </div>
 
