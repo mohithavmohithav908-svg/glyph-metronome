@@ -8,11 +8,15 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell" data-mode="title">
+    <!-- Top HUD Strip (outside gameplay court) -->
     <header class="hud-bar" aria-label="Game status bar">
       <div class="brand">
         <span class="brand-glyph" aria-hidden="true">◈</span>
-        <span class="brand-title">Glyph Metronome</span>
+        <div class="brand-text">
+          <span class="brand-title">Glyph Metronome</span>
+          <span class="brand-sub" id="hud-level-name">Sunwell Courtyard</span>
+        </div>
       </div>
 
       <div class="hud-metrics">
@@ -24,33 +28,47 @@
           <span class="metric-label">Score</span>
           <span class="metric-value" id="hud-score">0</span>
         </div>
-        <div class="metric">
-          <span class="metric-label">Timer</span>
+        <div class="metric" id="metric-timer">
+          <span class="metric-label">Countdown</span>
           <span class="metric-value" id="hud-timer">120.0s</span>
         </div>
         <div class="metric">
           <span class="metric-label">Tempo</span>
-          <span class="metric-value" id="hud-tempo">92 BPM</span>
+          <span class="metric-value metric-tempo">
+            <span class="tempo-dot" id="hud-tempo-dot" aria-hidden="true"></span>
+            <span id="hud-tempo">92 BPM</span>
+          </span>
         </div>
         <div class="metric">
           <span class="metric-label">Wind</span>
-          <span class="metric-value" id="hud-wind">Calm</span>
+          <span class="metric-value" id="hud-wind">Light →</span>
         </div>
-        <div class="metric">
+        <div class="metric metric-state">
           <span class="metric-label">State</span>
           <span class="metric-value" id="hud-state">Title</span>
         </div>
       </div>
 
-      <div class="hud-actions">
-        <button type="button" class="btn btn-small" id="btn-hud-title" disabled>Title</button>
-        <button type="button" class="btn btn-small" id="btn-pause" disabled>Pause</button>
-        <button type="button" class="btn btn-small" id="btn-restart" disabled>Restart</button>
+      <div class="hud-right">
+        <!-- Environmental Hazard Indicator (prominent warning in Level 2) -->
+        <div class="hazard-pill is-calm" id="hud-hazard" role="status" aria-live="polite">
+          <svg class="hazard-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.5L15 14H1L8 1.5zm0 4v4m0 2.5v.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+          </svg>
+          <span class="hazard-text" id="hud-hazard-text">No Severe Hazards</span>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" class="btn btn-small" id="btn-hud-title" disabled>Title</button>
+          <button type="button" class="btn btn-small" id="btn-pause" disabled>Pause</button>
+          <button type="button" class="btn btn-small" id="btn-restart" disabled>Restart</button>
+        </div>
       </div>
     </header>
 
-    <main class="stage-wrap">
-      <div class="canvas-frame">
+    <!-- Center Focus: Sandstone Monolith Court -->
+    <main class="stage-wrap" aria-label="Sandstone monolith court">
+      <div class="canvas-frame" id="canvas-frame">
         <canvas
           id="game-canvas"
           width="1280"
@@ -285,6 +303,69 @@
         </div>
       </div>
     </main>
+
+    <!-- Bottom Telemetry Strip (outside gameplay court — never obscures action) -->
+    <section class="telemetry-bar" aria-label="Gameplay telemetry">
+      <!-- 1. Pendulum Position Gauge -->
+      <div class="tele-card">
+        <div class="tele-head">
+          <span class="tele-label">Pendulum Position</span>
+          <span class="tele-val" id="tele-pendulum-val">+24°</span>
+        </div>
+        <div class="pendulum-track" aria-hidden="true">
+          <span class="track-center"></span>
+          <span class="pendulum-pip pip-a" id="tele-pendulum-a"></span>
+          <span class="pendulum-pip pip-b is-hidden" id="tele-pendulum-b"></span>
+        </div>
+      </div>
+
+      <!-- 2. Crystal Stability Meter -->
+      <div class="tele-card">
+        <div class="tele-head">
+          <span class="tele-label">Crystal Stability</span>
+          <span class="tele-val tele-teal" id="tele-crystal-val">100%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill fill-teal" id="tele-crystal-bar" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 3. Platform Cadence Indicator -->
+      <div class="tele-card">
+        <div class="tele-head">
+          <span class="tele-label">Platform Cadence</span>
+          <span class="tele-val" id="tele-cadence-val">25% →</span>
+        </div>
+        <div class="cadence-track" aria-hidden="true">
+          <span class="cadence-window"></span>
+          <span class="cadence-fill" id="tele-cadence-fill" style="width: 25%"></span>
+          <span class="cadence-beat-dot" id="tele-cadence-dot"></span>
+        </div>
+      </div>
+
+      <!-- 4. Beam Balance Indicator -->
+      <div class="tele-card">
+        <div class="tele-head">
+          <span class="tele-label">Beam Balance</span>
+          <span class="tele-val" id="tele-beam-val">-2.9°</span>
+        </div>
+        <div class="balance-track" aria-hidden="true">
+          <span class="balance-bar" id="tele-beam-bar"></span>
+          <span class="balance-pivot"></span>
+        </div>
+      </div>
+
+      <!-- 5. Objective Progress Tracker -->
+      <div class="tele-card tele-objective">
+        <div class="tele-head">
+          <span class="tele-label">Objective Progress</span>
+          <span class="tele-val tele-gold" id="tele-obj-val">0 / 3 Nodes</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill fill-gold" id="tele-obj-bar" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
 
     <footer class="controls-bar">
       <span><strong>Move:</strong> A / D or Left / Right</span>
