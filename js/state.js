@@ -87,7 +87,10 @@
         bpm: DEFAULT_BPM,
         targetBpm: DEFAULT_BPM,
         syncTolerance: 10,
+        nearTolerance: 22,
+        syncState: "synced",
         inSync: true,
+        deltaBpm: 0,
         shiftTimer: 0,
         shiftInterval: 18,
         shiftIndex: 0,
@@ -304,7 +307,10 @@
     state.platformTempo.bpm = bpm;
     state.platformTempo.targetBpm = levelData.platformTempo.targetBpm || shifts[0] || bpm;
     state.platformTempo.syncTolerance = levelData.platformTempo.syncTolerance || 10;
+    state.platformTempo.nearTolerance = levelData.platformTempo.nearTolerance || 22;
+    state.platformTempo.syncState = "synced";
     state.platformTempo.inSync = true;
+    state.platformTempo.deltaBpm = 0;
     state.platformTempo.shiftTimer = 0;
     state.platformTempo.shiftInterval = levelData.platformTempo.shiftInterval || 18;
     state.platformTempo.shiftIndex = 0;

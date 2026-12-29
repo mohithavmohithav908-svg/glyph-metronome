@@ -757,23 +757,29 @@
         ctx.fillRect(mp.x, mp.y + 5, 8, mp.height - 5);
         ctx.fillRect(mp.x + mp.width - 8, mp.y + 5, 8, mp.height - 5);
 
-        // Glowing cyan outline (or amber warning when out of tempo sync) + tempo core gem
-        const platSynced = mp.inSync !== false;
+        // Glowing cyan outline (safe) vs amber (near) vs coral (desynced)
+        const syncState = mp.syncState || (mp.inSync !== false ? "synced" : "desynced");
+        const platSynced = syncState === "synced";
+        const platNear = syncState === "near";
         ctx.strokeStyle = platSynced
-          ? `rgba(82, 229, 212, ${0.58 + pulse * 0.35})`
-          : `rgba(226, 162, 70, ${0.75 + pulse * 0.25})`;
-        ctx.lineWidth = platSynced ? 1.8 : 2.2;
+          ? `rgba(82, 229, 212, ${0.65 + pulse * 0.35})`
+          : platNear
+            ? `rgba(226, 162, 70, ${0.78 + pulse * 0.22})`
+            : `rgba(201, 91, 60, ${0.85 + pulse * 0.15})`;
+        ctx.lineWidth = platSynced ? 1.8 : 2.4;
         ctx.strokeRect(mp.x, mp.y, mp.width, mp.height);
 
         // Embedded cadence progress bar along bottom edge of platform
         ctx.fillStyle = "rgba(12, 8, 5, 0.7)";
         ctx.fillRect(mp.x + 10, mp.y + mp.height - 5, mp.width - 20, 3);
-        ctx.fillStyle = platSynced ? colors.glyphGlow : colors.goldBright;
+        ctx.fillStyle = platSynced ? colors.glyphGlow : platNear ? colors.goldBright : colors.danger;
         ctx.fillRect(mp.x + 10, mp.y + mp.height - 5, (mp.width - 20) * mp.progress, 3);
 
         ctx.fillStyle = platSynced
           ? `rgba(184, 255, 246, ${0.5 + pulse * 0.5})`
-          : `rgba(255, 212, 130, ${0.6 + pulse * 0.4})`;
+          : platNear
+            ? `rgba(255, 212, 130, ${0.6 + pulse * 0.4})`
+            : `rgba(255, 142, 107, ${0.7 + pulse * 0.3})`;
         ctx.beginPath();
         ctx.moveTo(mp.x + mp.width / 2, mp.y + mp.height / 2 - 4);
         ctx.lineTo(mp.x + mp.width / 2 + 6, mp.y + mp.height / 2 + 2);
@@ -782,12 +788,16 @@
         ctx.closePath();
         ctx.fill();
 
-        // Compact cadence label above platform showing direction and sync state
+        // Compact cadence label above platform showing safe/unsafe state
         ctx.font = "700 9px Segoe UI, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillStyle = platSynced ? "rgba(184, 255, 246, 0.78)" : "#ffd282";
+        ctx.fillStyle = platSynced ? "rgba(184, 255, 246, 0.85)" : platNear ? "#ffd282" : "#ff9b7d";
         const dir = mp.direction >= 0 ? "→" : "←";
-        const tag = platSynced ? `SYNC ${dir}` : `TUNE ${state.platformTempo.targetBpm} ${dir}`;
+        const tag = platSynced
+          ? `SAFE • SYNC ${dir}`
+          : platNear
+            ? `NEAR • TUNE ${state.platformTempo.targetBpm} ${dir}`
+            : `UNSAFE • TUNE ${state.platformTempo.targetBpm} ${dir}`;
         ctx.fillText(tag, mp.x + mp.width / 2, mp.y - 5);
       }
     }

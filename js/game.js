@@ -437,7 +437,18 @@
           tempo.targetBpm = tempo.tempoShifts[tempo.shiftIndex];
         }
       }
-      tempo.inSync = Math.abs(tempo.bpm - tempo.targetBpm) <= tempo.syncTolerance;
+      const diff = Math.abs(tempo.bpm - tempo.targetBpm);
+      tempo.deltaBpm = tempo.bpm - tempo.targetBpm;
+      if (diff <= tempo.syncTolerance) {
+        tempo.syncState = "synced";
+        tempo.inSync = true;
+      } else if (diff <= tempo.nearTolerance) {
+        tempo.syncState = "near";
+        tempo.inSync = false;
+      } else {
+        tempo.syncState = "desynced";
+        tempo.inSync = false;
+      }
 
       for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
         const node = this.state.metronomeNodes[i];
@@ -475,13 +486,16 @@
 
         if (mp.tempoSynced) {
           const beatsPerCycle = mp.beatsPerCycle || 4;
-          const speedScale = tempo.inSync ? 1 : 0.42;
+          const isSafe = tempo.syncState === "synced";
+          const speedScale = isSafe ? 1 : tempo.syncState === "near" ? 0.55 : 0.25;
           const offset = mp.initialProgress || 0;
           const cycle = ((continuousBeat / beatsPerCycle) * speedScale + offset) % 2;
           const nextProgress = cycle <= 1 ? cycle : 2 - cycle;
           mp.direction = cycle <= 1 ? 1 : -1;
           mp.progress = nextProgress;
-          mp.inSync = tempo.inSync;
+          mp.inSync = isSafe;
+          mp.safe = isSafe;
+          mp.syncState = tempo.syncState;
         } else {
           mp.progress += mp.direction * mp.speed * dt;
           if (mp.progress >= 1) {

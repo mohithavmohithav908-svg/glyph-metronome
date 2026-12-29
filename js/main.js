@@ -188,12 +188,19 @@
       if (mp) {
         const pct = Math.round(mp.progress * 100);
         const dirArrow = mp.direction >= 0 ? "→" : "←";
-        const syncText = state.platformTempo.inSync
-          ? "SYNC"
-          : `TUNE ${state.platformTempo.targetBpm}`;
+        const syncState = state.platformTempo.syncState || (state.platformTempo.inSync ? "synced" : "desynced");
+        const syncText = syncState === "synced"
+          ? "SAFE"
+          : syncState === "near"
+            ? `NEAR ${state.platformTempo.targetBpm}`
+            : `TUNE ${state.platformTempo.targetBpm}`;
         teleCadenceFill.style.width = `${pct}%`;
         teleCadenceVal.textContent = `${syncText} • ${pct}% ${dirArrow}`;
-        teleCadenceVal.className = state.platformTempo.inSync ? "tele-val tele-teal" : "tele-val tele-amber";
+        teleCadenceVal.className = syncState === "synced"
+          ? "tele-val tele-teal"
+          : syncState === "near"
+            ? "tele-val tele-amber"
+            : "tele-val tele-danger";
       }
       teleCadenceDot.classList.toggle("is-beat", state.platformTempo.inBeatWindow);
 
