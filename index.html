@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glyph Metronome</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23261b13'/%3E%3Cpolygon points='16,4 27,16 16,28 5,16' fill='%2345d8c8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar" aria-label="Game status bar">
+      <div class="brand">
+        <span class="brand-glyph" aria-hidden="true">◈</span>
+        <span class="brand-title">Glyph Metronome</span>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric">
+          <span class="metric-label">Level</span>
+          <span class="metric-value" id="hud-level">1 / 2</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Score</span>
+          <span class="metric-value" id="hud-score">0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Timer</span>
+          <span class="metric-value" id="hud-timer">120.0s</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Tempo</span>
+          <span class="metric-value" id="hud-tempo">92 BPM</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Wind</span>
+          <span class="metric-value" id="hud-wind">Calm</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">State</span>
+          <span class="metric-value" id="hud-state">Title</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="btn btn-small" id="btn-pause" disabled>Pause</button>
+        <button type="button" class="btn btn-small" id="btn-restart" disabled>Restart</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas
+          id="game-canvas"
+          width="1280"
+          height="720"
+          aria-label="Glyph Metronome 2D game canvas"
+        ></canvas>
+
+        <div class="overlay" id="overlay" role="dialog" aria-live="polite">
+          <div class="overlay-card">
+            <p class="overlay-kicker" id="overlay-kicker">Milestone 1 Architecture</p>
+            <h1 class="overlay-title" id="overlay-title">Glyph Metronome</h1>
+            <p class="overlay-message" id="overlay-message">
+              Foundational sandstone temple scene, game loop, entity state architecture, input handlers, collision helpers, and two level layouts initialized.
+            </p>
+            <div class="overlay-meta" id="overlay-meta">
+              <button type="button" class="btn btn-ghost is-active" id="btn-select-l1">Level 1: Sunwell Courtyard</button>
+              <button type="button" class="btn btn-ghost" id="btn-select-l2">Level 2: Windward Arch</button>
+            </div>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary" id="btn-primary">Start Level</button>
+              <button type="button" class="btn btn-secondary" id="btn-secondary" hidden>Restart</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <span><strong>Move:</strong> A / D or Left / Right</span>
+      <span><strong>Jump:</strong> W / Up / Space</span>
+      <span><strong>Mouse:</strong> Aim &amp; Click Nodes</span>
+      <span><strong>Pause:</strong> P / Esc</span>
+      <span><strong>Hitboxes:</strong> H</span>
+      <span><strong>Switch Level:</strong> 1 / 2</span>
+    </footer>
+  </div>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/levels.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/collision.js" defer></script>
+  <script src="js/renderer.js" defer></script>
+  <script src="js/game.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+(function (root) {
+  "use strict";
+
+  const GM = (root.GlyphMetronome = root.GlyphMetronome || {});
+
+  function createWindParticles(count, width, height) {
+    const particles = [];
+    for (let i = 0; i < count; i += 1) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: 1.5 + Math.random() * 2.5,
+        speedScale: 0.65 + Math.random() * 0.9,
+        alpha: 0.2 + Math.random() * 0.45
+      });
+    }
+    return particles;
+  }
+
+  function createGameState() {
+    const { LOGICAL_WIDTH, LOGICAL_HEIGHT, TOTAL_LEVELS, DEFAULT_BPM, GAME_STATES } = GM.CONFIG;
+
+    return {
+      status: GAME_STATES.TITLE,
+      statusMessage: "",
+      statusReason: "",
+
+      // Core actor array prepared for single or multi-player expansion
+      players: [],
+
+      // Sandstone temple environment state
+      sandstone: {
+        width: LOGICAL_WIDTH,
+        height: LOGICAL_HEIGHT,
+        skyVariant: "dawn",
+        duneLayers: [],
+        groundBlocks: [],
+        backgroundPillars: [],
+        ambientHeatPhase: 0
+      },
+
+      // Carved obelisk monuments and goal altars
+      obelisks: [],
+
+      // Swinging pendulum weights
+      pendulumWeights: [],
+
+      // Interactive metronome pulse nodes
+      metronomeNodes: [],
+
+      // Moving platforms driven by waypoint or tempo synchronization
+      movingPlatforms: [],
+
+      // Shared tempo clock for platform movement and metronome nodes
+      platformTempo: {
+        bpm: DEFAULT_BPM,
+        beatDuration: 60 / DEFAULT_BPM,
+        beatTimer: 0,
+        currentBeat: 0,
+        beatPhase: 0,
+        beatPulse: 0,
+        multiplier: 1,
+        inBeatWindow: false,
+        windowHalfWidth: 0.16
+      },
+
+      // Crystal payload entity
+      crystalPayload: {
+        id: "crystal-1",
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        radius: 18,
+        integrity: 100,
+        maxIntegrity: 100,
+        carriedBy: null,
+        delivered: false,
+        restingOn: null,
+        homeX: 0,
+        homeY: 0,
+        bobPhase: 0
+      },
+
+      // Balance/tilting beam structures
+      tiltingBeams: [],
+
+      // Desert wind cycle and dust particle state
+      desertWinds: {
+        direction: 1,
+        baseStrength: 0,
+        currentStrength: 0,
+        maxStrength: 0,
+        gustTimer: 0,
+        gustInterval: 7,
+        gustDuration: 2.5,
+        gustActive: false,
+        label: "Calm",
+        particles: createWindParticles(42, LOGICAL_WIDTH, LOGICAL_HEIGHT)
+      },
+
+      // Score tracking state
+      score: {
+        current: 0,
+        best: 0,
+        combo: 0,
+        multiplier: 1,
+        nodesSynced: 0,
+        bonusTime: 0
+      },
+
+      // Timer state
+      timer: {
+        elapsed: 0,
+        timeLimit: 120,
+        remaining: 120,
+        running: false
+      },
+
+      // Two-level progression state
+      levelProgression: {
+        currentLevel: 0,
+        totalLevels: TOTAL_LEVELS,
+        unlockedLevel: 1,
+        completedLevels: [],
+        levelName: "",
+        levelSubtitle: ""
+      },
+
+      // Collision snapshot updated each frame for debugging and later milestones
+      collisions: {
+        playerGrounded: false,
+        onPlatformId: null,
+        onBeamId: null,
+        nearNodeId: null,
+        nearObeliskId: null,
+        hitPendulum: false,
+        recentEvents: []
+      },
+
+      // Pointer feedback state (mouse controls foundation)
+      pointer: {
+        x: 0,
+        y: 0,
+        inside: false,
+        down: false,
+        hoveredNodeId: null,
+        lastClickX: null,
+        lastClickY: null,
+        clickPulse: 0
+      },
+
+      // Diagnostic & loop metrics
+      debug: {
+        showHitboxes: false,
+        fps: 60,
+        frameCount: 0,
+        lastDt: 0
+      }
+    };
+  }
+
+  function applyLevelToState(state, levelData, options) {
+    const opts = options || {};
+    const { PHYSICS } = GM.CONFIG;
+    const preserveBest = opts.preserveBest !== false;
+    const bestScore = preserveBest ? state.score.best : 0;
+
+    state.levelProgression.currentLevel = levelData.index;
+    state.levelProgression.levelName = levelData.name;
+    state.levelProgression.levelSubtitle = levelData.subtitle;
+
+    // Player spawn
+    state.players = [
+      {
+        id: "player-1",
+        x: levelData.playerSpawn.x,
+        y: levelData.playerSpawn.y,
+        vx: 0,
+        vy: 0,
+        width: PHYSICS.PLAYER_WIDTH,
+        height: PHYSICS.PLAYER_HEIGHT,
+        onGround: false,
+        facing: 1,
+        carryingCrystalId: null,
+        glyphEnergy: 100,
+        health: 3,
+        maxHealth: 3
+      }
+    ];
+
+    // Sandstone environment
+    state.sandstone.skyVariant = levelData.sandstone.skyVariant;
+    state.sandstone.duneLayers = levelData.sandstone.duneLayers.map((d) => ({ ...d }));
+    state.sandstone.groundBlocks = levelData.sandstone.groundBlocks.map((b) => ({ ...b }));
+    state.sandstone.backgroundPillars = levelData.sandstone.backgroundPillars.map((p) => ({ ...p }));
+    state.sandstone.ambientHeatPhase = 0;
+
+    // Obelisks
+    state.obelisks = levelData.obelisks.map((o) => ({
+      ...o,
+      charged: false,
+      resonance: 0
+    }));
+
+    // Pendulum weights
+    state.pendulumWeights = levelData.pendulumWeights.map((pw) => {
+      const bobX = pw.pivotX + Math.sin(pw.initialAngle) * pw.armLength;
+      const bobY = pw.pivotY + Math.cos(pw.initialAngle) * pw.armLength;
+      return {
+        ...pw,
+        angle: pw.initialAngle,
+        angularVelocity: 0,
+        phase: pw.phaseOffset || 0,
+        bobX,
+        bobY
+      };
+    });
+
+    // Metronome nodes
+    state.metronomeNodes = levelData.metronomeNodes.map((n) => ({
+      ...n,
+      pulse: 0,
+      active: false,
+      synced: false,
+      hitFlash: 0
+    }));
+
+    // Moving platforms
+    state.movingPlatforms = levelData.movingPlatforms.map((mp) => ({
+      ...mp,
+      x: mp.startX,
+      y: mp.startY,
+      vx: 0,
+      vy: 0,
+      progress: mp.initialProgress || 0,
+      direction: 1
+    }));
+
+    // Platform tempo
+    const bpm = levelData.platformTempo.bpm;
+    state.platformTempo.bpm = bpm;
+    state.platformTempo.beatDuration = 60 / bpm;
+    state.platformTempo.beatTimer = 0;
+    state.platformTempo.currentBeat = 0;
+    state.platformTempo.beatPhase = 0;
+    state.platformTempo.beatPulse = 0;
+    state.platformTempo.multiplier = 1;
+    state.platformTempo.inBeatWindow = false;
+
+    // Crystal payload
+    state.crystalPayload = {
+      id: levelData.crystalPayload.id,
+      x: levelData.crystalPayload.x,
+      y: levelData.crystalPayload.y,
+      homeX: levelData.crystalPayload.x,
+      homeY: levelData.crystalPayload.y,
+      vx: 0,
+      vy: 0,
+      radius: levelData.crystalPayload.radius,
+      integrity: 100,
+      maxIntegrity: 100,
+      carriedBy: null,
+      delivered: false,
+      restingOn: null,
+      bobPhase: 0
+    };
+
+    // Tilting beams
+    state.tiltingBeams = levelData.tiltingBeams.map((tb) => ({
+      ...tb,
+      angle: tb.initialAngle || 0,
+      angularVelocity: 0,
+      torque: 0,
+      loadLeft: 0,
+      loadRight: 0
+    }));
+
+    // Desert winds (preserve particle pool)
+    state.desertWinds.direction = levelData.desertWinds.direction;
+    state.desertWinds.baseStrength = levelData.desertWinds.baseStrength;
+    state.desertWinds.currentStrength = levelData.desertWinds.baseStrength;
+    state.desertWinds.maxStrength = levelData.desertWinds.maxStrength;
+    state.desertWinds.gustTimer = 0;
+    state.desertWinds.gustInterval = levelData.desertWinds.gustInterval;
+    state.desertWinds.gustDuration = levelData.desertWinds.gustDuration;
+    state.desertWinds.gustActive = false;
+    state.desertWinds.label = levelData.desertWinds.label;
+
+    // Score reset for the level run
+    state.score.current = 0;
+    state.score.best = bestScore;
+    state.score.combo = 0;
+    state.score.multiplier = 1;
+    state.score.nodesSynced = 0;
+    state.score.bonusTime = 0;
+
+    // Timer reset
+    state.timer.elapsed = 0;
+    state.timer.timeLimit = levelData.timeLimit;
+    state.timer.remaining = levelData.timeLimit;
+    state.timer.running = false;
+
+    // Collision snapshot reset
+    state.collisions.playerGrounded = false;
+    state.collisions.onPlatformId = null;
+    state.collisions.onBeamId = null;
+    state.collisions.nearNodeId = null;
+    state.collisions.nearObeliskId = null;
+    state.collisions.hitPendulum = false;
+    state.collisions.recentEvents = [];
+
+    // Pointer reset
+    state.pointer.hoveredNodeId = null;
+    state.pointer.clickPulse = 0;
+
+    state.statusMessage = "";
+    state.statusReason = "";
+  }
+
+  GM.createGameState = createGameState;
+  GM.applyLevelToState = applyLevelToState;
+})(window);

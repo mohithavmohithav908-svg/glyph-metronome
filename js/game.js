@@ -1,0 +1,405 @@
+(function (root) {
+  "use strict";
+
+  const GM = (root.GlyphMetronome = root.GlyphMetronome || {});
+
+  class GlyphMetronomeGame {
+    constructor(canvas, onStateChange) {
+      this.canvas = canvas;
+      this.onStateChange = typeof onStateChange === "function" ? onStateChange : function () {};
+
+      this.state = GM.createGameState();
+      this.renderer = new GM.Renderer(canvas);
+      this.input = new GM.InputManager(
+        canvas,
+        GM.CONFIG.LOGICAL_WIDTH,
+        GM.CONFIG.LOGICAL_HEIGHT
+      );
+
+      this._rafId = null;
+      this._lastTimestamp = 0;
+      this._fpsAccum = 0;
+      this._fpsFrames = 0;
+      this._lastHudEmit = 0;
+      this._running = false;
+
+      this._boundTick = this._tick.bind(this);
+      this._boundResize = () => this.renderer.resize();
+      window.addEventListener("resize", this._boundResize);
+
+      this.loadLevel(0, GM.CONFIG.GAME_STATES.TITLE);
+    }
+
+    start() {
+      if (this._running) {
+        return;
+      }
+      this._running = true;
+      this._lastTimestamp = performance.now();
+      this._rafId = requestAnimationFrame(this._boundTick);
+    }
+
+    stop() {
+      this._running = false;
+      if (this._rafId !== null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    }
+
+    destroy() {
+      this.stop();
+      this.input.destroy();
+      window.removeEventListener("resize", this._boundResize);
+    }
+
+    loadLevel(levelIndex, nextStatus) {
+      const clampedIndex = Math.max(0, Math.min(GM.LEVELS.length - 1, levelIndex));
+      const levelData = GM.LEVELS[clampedIndex];
+      GM.applyLevelToState(this.state, levelData, { preserveBest: true });
+      this.state.status = nextStatus || GM.CONFIG.GAME_STATES.TITLE;
+      this.state.timer.running = this.state.status === GM.CONFIG.GAME_STATES.PLAYING;
+      this._emitState(true);
+    }
+
+    startGame(levelIndex) {
+      const targetIndex =
+        typeof levelIndex === "number" ? levelIndex : this.state.levelProgression.currentLevel;
+      this.loadLevel(targetIndex, GM.CONFIG.GAME_STATES.PLAYING);
+    }
+
+    restartLevel() {
+      this.loadLevel(this.state.levelProgression.currentLevel, GM.CONFIG.GAME_STATES.PLAYING);
+    }
+
+    nextLevel() {
+      const nextIndex = this.state.levelProgression.currentLevel + 1;
+      if (nextIndex < GM.LEVELS.length) {
+        this.loadLevel(nextIndex, GM.CONFIG.GAME_STATES.PLAYING);
+      } else {
+        this.loadLevel(0, GM.CONFIG.GAME_STATES.PLAYING);
+      }
+    }
+
+    togglePause() {
+      const { PLAYING, PAUSED } = GM.CONFIG.GAME_STATES;
+      if (this.state.status === PLAYING) {
+        this.state.status = PAUSED;
+        this.state.timer.running = false;
+        this._emitState(true);
+      } else if (this.state.status === PAUSED) {
+        this.state.status = PLAYING;
+        this.state.timer.running = true;
+        this._emitState(true);
+      }
+    }
+
+    // Architectural hooks for win/lose transitions (ready for full gameplay milestones)
+    triggerWin(reason) {
+      const { LEVEL_COMPLETE, WON } = GM.CONFIG.GAME_STATES;
+      const lvl = this.state.levelProgression.currentLevel;
+      if (!this.state.levelProgression.completedLevels.includes(lvl)) {
+        this.state.levelProgression.completedLevels.push(lvl);
+      }
+      if (this.state.score.current > this.state.score.best) {
+        this.state.score.best = this.state.score.current;
+      }
+      this.state.timer.running = false;
+      this.state.statusReason = reason || "Objective complete.";
+
+      if (lvl + 1 < this.state.levelProgression.totalLevels) {
+        this.state.levelProgression.unlockedLevel = Math.max(
+          this.state.levelProgression.unlockedLevel,
+          lvl + 1
+        );
+        this.state.status = LEVEL_COMPLETE;
+      } else {
+        this.state.status = WON;
+      }
+      this._emitState(true);
+    }
+
+    triggerLose(reason) {
+      this.state.timer.running = false;
+      this.state.status = GM.CONFIG.GAME_STATES.LOST;
+      this.state.statusReason = reason || "Run ended.";
+      this._emitState(true);
+    }
+
+    _tick(timestamp) {
+      if (!this._running) {
+        return;
+      }
+      const rawDt = (timestamp - this._lastTimestamp) / 1000;
+      this._lastTimestamp = timestamp;
+      const dt = Math.min(Math.max(rawDt, 0), GM.CONFIG.MAX_DT);
+
+      this.state.debug.lastDt = dt;
+      this.state.debug.frameCount += 1;
+      this._fpsAccum += rawDt;
+      this._fpsFrames += 1;
+      if (this._fpsAccum >= 0.5) {
+        this.state.debug.fps = Math.round(this._fpsFrames / this._fpsAccum);
+        this._fpsAccum = 0;
+        this._fpsFrames = 0;
+      }
+
+      this._update(dt);
+      this.renderer.render(this.state);
+
+      if (timestamp - this._lastHudEmit >= 80) {
+        this._emitState(false);
+        this._lastHudEmit = timestamp;
+      }
+
+      this.input.endFrame();
+      this._rafId = requestAnimationFrame(this._boundTick);
+    }
+
+    _update(dt) {
+      const { TITLE, PLAYING, PAUSED } = GM.CONFIG.GAME_STATES;
+
+      // Global utility hotkeys
+      if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
+        if (this.state.status === PLAYING || this.state.status === PAUSED) {
+          this.togglePause();
+        }
+      }
+
+      if (this.input.wasPressed("KeyH")) {
+        this.state.debug.showHitboxes = !this.state.debug.showHitboxes;
+      }
+
+      if (this.input.wasPressed("Digit1")) {
+        this.loadLevel(0, this.state.status === PLAYING ? PLAYING : TITLE);
+      } else if (this.input.wasPressed("Digit2")) {
+        this.loadLevel(1, this.state.status === PLAYING ? PLAYING : TITLE);
+      }
+
+      this._syncPointerState(dt);
+
+      if (this.state.status === PAUSED) {
+        return;
+      }
+
+      // Ambient loop keeps the sandstone scene alive on title/end screens as well as active play
+      this._updateTempo(dt);
+      this._updatePendulums(dt);
+      this._updateMovingPlatforms(dt);
+      this._updateDesertWinds(dt);
+      this.state.sandstone.ambientHeatPhase += dt;
+      this.state.crystalPayload.bobPhase += dt * 2.6;
+
+      if (this.state.status !== PLAYING) {
+        return;
+      }
+
+      // Active gameplay foundation: timer, player movement, collision checks
+      this._updateTimer(dt);
+      this._updatePlayers(dt);
+      this._handleNodeClicks();
+    }
+
+    _syncPointerState(dt) {
+      const p = this.state.pointer;
+      p.x = this.input.mouse.x;
+      p.y = this.input.mouse.y;
+      p.inside = this.input.mouse.inside;
+      p.down = this.input.mouse.down;
+      if (p.clickPulse > 0) {
+        p.clickPulse = Math.max(0, p.clickPulse - dt * 2.8);
+      }
+
+      p.hoveredNodeId = null;
+      for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
+        const node = this.state.metronomeNodes[i];
+        if (GM.Collision.pointInCircle(p.x, p.y, { x: node.x, y: node.y, radius: node.radius + 8 })) {
+          p.hoveredNodeId = node.id;
+          break;
+        }
+      }
+    }
+
+    _handleNodeClicks() {
+      const click = this.input.consumeClick();
+      if (!click) {
+        return;
+      }
+      this.state.pointer.lastClickX = click.x;
+      this.state.pointer.lastClickY = click.y;
+      this.state.pointer.clickPulse = 1;
+
+      for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
+        const node = this.state.metronomeNodes[i];
+        if (GM.Collision.pointInCircle(click.x, click.y, { x: node.x, y: node.y, radius: node.radius + 10 })) {
+          node.hitFlash = 1;
+          node.synced = !node.synced;
+          this.state.score.nodesSynced = this.state.metronomeNodes.filter((n) => n.synced).length;
+          break;
+        }
+      }
+    }
+
+    _updateTempo(dt) {
+      const tempo = this.state.platformTempo;
+      tempo.beatTimer += dt;
+      if (tempo.beatTimer >= tempo.beatDuration) {
+        tempo.beatTimer -= tempo.beatDuration;
+        tempo.currentBeat += 1;
+      }
+      tempo.beatPhase = tempo.beatTimer / tempo.beatDuration;
+      const distFromBeat = Math.min(tempo.beatPhase, 1 - tempo.beatPhase);
+      tempo.inBeatWindow = distFromBeat <= tempo.windowHalfWidth;
+      tempo.beatPulse = Math.max(0, 1 - tempo.beatPhase * 2.4);
+
+      for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
+        const node = this.state.metronomeNodes[i];
+        node.active = tempo.currentBeat % 4 === node.beatOffset % 4;
+        node.pulse = node.active ? Math.max(tempo.beatPulse, 0.25) : tempo.beatPulse * 0.45;
+        if (node.hitFlash > 0) {
+          node.hitFlash = Math.max(0, node.hitFlash - dt * 3);
+        }
+      }
+    }
+
+    _updatePendulums(dt) {
+      for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
+        const pw = this.state.pendulumWeights[i];
+        pw.phase += dt * pw.swingSpeed;
+        const nextAngle = Math.sin(pw.phase) * pw.maxAngle;
+        pw.angularVelocity = dt > 0 ? (nextAngle - pw.angle) / dt : 0;
+        pw.angle = nextAngle;
+        pw.bobX = pw.pivotX + Math.sin(pw.angle) * pw.armLength;
+        pw.bobY = pw.pivotY + Math.cos(pw.angle) * pw.armLength;
+      }
+    }
+
+    _updateMovingPlatforms(dt) {
+      for (let i = 0; i < this.state.movingPlatforms.length; i += 1) {
+        const mp = this.state.movingPlatforms[i];
+        const prevX = mp.x;
+        const prevY = mp.y;
+
+        mp.progress += mp.direction * mp.speed * dt;
+        if (mp.progress >= 1) {
+          mp.progress = 1;
+          mp.direction = -1;
+        } else if (mp.progress <= 0) {
+          mp.progress = 0;
+          mp.direction = 1;
+        }
+
+        // Smooth ease-in-out movement along waypoints
+        const t = 0.5 - 0.5 * Math.cos(mp.progress * Math.PI);
+        mp.x = mp.startX + (mp.endX - mp.startX) * t;
+        mp.y = mp.startY + (mp.endY - mp.startY) * t;
+        mp.vx = dt > 0 ? (mp.x - prevX) / dt : 0;
+        mp.vy = dt > 0 ? (mp.y - prevY) / dt : 0;
+      }
+    }
+
+    _updateDesertWinds(dt) {
+      const wind = this.state.desertWinds;
+      const w = GM.CONFIG.LOGICAL_WIDTH;
+      const h = GM.CONFIG.LOGICAL_HEIGHT;
+
+      wind.gustTimer += dt;
+      if (wind.gustActive && wind.gustTimer >= wind.gustDuration) {
+        wind.gustActive = false;
+        wind.gustTimer = 0;
+      } else if (!wind.gustActive && wind.gustTimer >= wind.gustInterval) {
+        wind.gustActive = true;
+        wind.gustTimer = 0;
+      }
+
+      const targetStrength = wind.gustActive ? wind.maxStrength : wind.baseStrength;
+      wind.currentStrength += (targetStrength - wind.currentStrength) * Math.min(1, dt * 2.5);
+      wind.label = wind.gustActive
+        ? `Gust ${wind.direction > 0 ? "→" : "←"}`
+        : `${wind.baseStrength >= 28 ? "Breeze" : "Light"} ${wind.direction > 0 ? "→" : "←"}`;
+
+      for (let i = 0; i < wind.particles.length; i += 1) {
+        const pt = wind.particles[i];
+        pt.x += wind.direction * (24 + wind.currentStrength * 2.2) * pt.speedScale * dt;
+        pt.y += Math.sin(this.state.sandstone.ambientHeatPhase * 2 + i) * 6 * dt;
+
+        if (pt.x > w + 16) {
+          pt.x = -16;
+          pt.y = Math.random() * h;
+        } else if (pt.x < -16) {
+          pt.x = w + 16;
+          pt.y = Math.random() * h;
+        }
+      }
+    }
+
+    _updateTimer(dt) {
+      if (!this.state.timer.running) {
+        return;
+      }
+      this.state.timer.elapsed += dt;
+      this.state.timer.remaining = Math.max(0, this.state.timer.timeLimit - this.state.timer.elapsed);
+      if (this.state.timer.remaining <= 0) {
+        this.triggerLose("Time expired before reaching the goal obelisk.");
+      }
+    }
+
+    _updatePlayers(dt) {
+      const { PHYSICS, LOGICAL_WIDTH, LOGICAL_HEIGHT } = GM.CONFIG;
+      const moveAxis = this.input.getHorizontalAxis();
+      const wantsJump = this.input.jumpPressed();
+
+      for (let i = 0; i < this.state.players.length; i += 1) {
+        const player = this.state.players[i];
+        const prevY = player.y;
+
+        player.vx = moveAxis * PHYSICS.PLAYER_MOVE_SPEED;
+        if (moveAxis !== 0) {
+          player.facing = moveAxis > 0 ? 1 : -1;
+        }
+
+        if (wantsJump && player.onGround) {
+          player.vy = -PHYSICS.PLAYER_JUMP_SPEED;
+          player.onGround = false;
+        }
+
+        player.vy = Math.min(player.vy + PHYSICS.GRAVITY * dt, PHYSICS.MAX_FALL_SPEED);
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        // Horizontal viewport bounds
+        player.x = GM.Collision.clamp(player.x, 0, LOGICAL_WIDTH - player.width);
+
+        // Collision resolution against sandstone blocks, moving platforms, and tilting beams
+        const surface = GM.Collision.resolvePlayerSolidCollisions(
+          player,
+          prevY,
+          this.state.sandstone.groundBlocks,
+          this.state.movingPlatforms,
+          this.state.tiltingBeams
+        );
+
+        const proximity = GM.Collision.detectProximityAndHazards(player, this.state);
+
+        this.state.collisions.playerGrounded = surface.onGround;
+        this.state.collisions.onPlatformId = surface.onPlatformId;
+        this.state.collisions.onBeamId = surface.onBeamId;
+        this.state.collisions.nearNodeId = proximity.nearNodeId;
+        this.state.collisions.nearObeliskId = proximity.nearObeliskId;
+        this.state.collisions.hitPendulum = proximity.hitPendulum;
+
+        // Basic out-of-bounds lose condition for architecture verification
+        if (player.y > LOGICAL_HEIGHT + 80) {
+          this.triggerLose("Fell beneath the sandstone basin.");
+          return;
+        }
+      }
+    }
+
+    _emitState(force) {
+      this.onStateChange(this.state, force);
+    }
+  }
+
+  GM.GlyphMetronomeGame = GlyphMetronomeGame;
+})(window);
