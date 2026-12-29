@@ -138,6 +138,13 @@
       return this.wasPressed("BracketRight") || this.wasPressed("Equal") || this.wasPressed("KeyR");
     }
 
+    getWeightSlideAxis() {
+      // Z slides weight UP (faster BPM), X slides weight DOWN (slower BPM)
+      const up = this.isDown("KeyZ") ? -1 : 0;
+      const down = this.isDown("KeyX") ? 1 : 0;
+      return up + down;
+    }
+
     consumeClick() {
       if (!this.mouse.clicked) {
         return null;

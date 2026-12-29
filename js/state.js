@@ -247,6 +247,11 @@
     }));
 
     // Pendulum weights
+    const bpmRange = GM.CONFIG.MAX_BPM - GM.CONFIG.MIN_BPM;
+    const wCfg = GM.CONFIG.PENDULUM_WEIGHT;
+    const initialNorm = Math.max(0, Math.min(1, (GM.CONFIG.MAX_BPM - levelData.platformTempo.bpm) / bpmRange));
+    const initialRatio = wCfg.MIN_RATIO + initialNorm * (wCfg.MAX_RATIO - wCfg.MIN_RATIO);
+
     state.pendulumWeights = levelData.pendulumWeights.map((pw) => {
       const bobX = pw.pivotX + Math.sin(pw.initialAngle) * pw.armLength;
       const bobY = pw.pivotY + Math.cos(pw.initialAngle) * pw.armLength;
@@ -255,6 +260,10 @@
         angle: pw.initialAngle,
         angularVelocity: 0,
         phase: pw.phaseOffset || 0,
+        weightRatio: initialRatio,
+        targetWeightRatio: initialRatio,
+        draggingWeight: false,
+        hoveredWeight: false,
         bobX,
         bobY
       };

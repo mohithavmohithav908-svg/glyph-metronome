@@ -12,6 +12,11 @@
     MIN_BPM: 60,
     MAX_BPM: 160,
     BPM_STEP: 8,
+    PENDULUM_WEIGHT: {
+      MIN_RATIO: 0.25,
+      MAX_RATIO: 1.0,
+      KEY_SPEED: 0.65
+    },
     PHYSICS: {
       GRAVITY: 1450,
       PLAYER_MOVE_SPEED: 290,

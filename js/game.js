@@ -225,6 +225,7 @@
       this._updateTimer(dt);
       this._updatePlayers(dt);
       this._updateObelisks(dt);
+      this._updateWeightSliding(dt);
       this._handleNodeClicks();
     }
 
@@ -337,7 +338,7 @@
     }
 
     adjustTempo(deltaBpm) {
-      const { MIN_BPM, MAX_BPM } = GM.CONFIG;
+      const { MIN_BPM, MAX_BPM, PENDULUM_WEIGHT } = GM.CONFIG;
       const tempo = this.state.platformTempo;
       const nextBpm = GM.Collision.clamp(tempo.bpm + deltaBpm, MIN_BPM, MAX_BPM);
       if (nextBpm === tempo.bpm) {
@@ -347,7 +348,72 @@
       tempo.bpm = nextBpm;
       tempo.beatDuration = 60 / nextBpm;
       tempo.beatTimer = prevPhase * tempo.beatDuration;
+
+      // Sync physical pendulum weight ratio to BPM
+      const norm = (MAX_BPM - nextBpm) / (MAX_BPM - MIN_BPM);
+      const ratio = PENDULUM_WEIGHT.MIN_RATIO + norm * (PENDULUM_WEIGHT.MAX_RATIO - PENDULUM_WEIGHT.MIN_RATIO);
+      for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
+        this.state.pendulumWeights[i].targetWeightRatio = ratio;
+      }
       this._emitState(true);
+    }
+
+    setPendulumWeightRatio(ratio) {
+      const { MIN_BPM, MAX_BPM, PENDULUM_WEIGHT } = GM.CONFIG;
+      const clamped = GM.Collision.clamp(ratio, PENDULUM_WEIGHT.MIN_RATIO, PENDULUM_WEIGHT.MAX_RATIO);
+      const norm = (clamped - PENDULUM_WEIGHT.MIN_RATIO) / (PENDULUM_WEIGHT.MAX_RATIO - PENDULUM_WEIGHT.MIN_RATIO);
+      const nextBpm = Math.round(MAX_BPM - norm * (MAX_BPM - MIN_BPM));
+
+      const tempo = this.state.platformTempo;
+      if (nextBpm !== tempo.bpm) {
+        const prevPhase = tempo.beatPhase;
+        tempo.bpm = nextBpm;
+        tempo.beatDuration = 60 / nextBpm;
+        tempo.beatTimer = prevPhase * tempo.beatDuration;
+      }
+
+      for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
+        this.state.pendulumWeights[i].targetWeightRatio = clamped;
+      }
+      this._emitState(true);
+    }
+
+    _updateWeightSliding(dt) {
+      const { PENDULUM_WEIGHT } = GM.CONFIG;
+      const p = this.state.pointer;
+      const slideAxis = this.input.getWeightSlideAxis();
+
+      if (slideAxis !== 0 && this.state.pendulumWeights.length > 0) {
+        const cur = this.state.pendulumWeights[0].targetWeightRatio;
+        this.setPendulumWeightRatio(cur + slideAxis * PENDULUM_WEIGHT.KEY_SPEED * dt);
+      }
+
+      let anyDragging = false;
+      for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
+        const pw = this.state.pendulumWeights[i];
+        const wx = pw.pivotX + Math.sin(pw.angle) * (pw.armLength * pw.weightRatio);
+        const wy = pw.pivotY + Math.cos(pw.angle) * (pw.armLength * pw.weightRatio);
+        const distSq = (p.x - wx) * (p.x - wx) + (p.y - wy) * (p.y - wy);
+        pw.hoveredWeight = distSq <= 28 * 28;
+
+        if (!p.down) {
+          pw.draggingWeight = false;
+        } else if (pw.hoveredWeight && !anyDragging) {
+          pw.draggingWeight = true;
+        }
+
+        if (pw.draggingWeight) {
+          anyDragging = true;
+          const dx = p.x - pw.pivotX;
+          const dy = p.y - pw.pivotY;
+          const proj = dx * Math.sin(pw.angle) + dy * Math.cos(pw.angle);
+          const newRatio = proj / pw.armLength;
+          this.setPendulumWeightRatio(newRatio);
+        }
+
+        // Smooth interpolation of physical weight along the arm
+        pw.weightRatio += (pw.targetWeightRatio - pw.weightRatio) * Math.min(1, dt * 12);
+      }
     }
 
     _updateTempo(dt) {

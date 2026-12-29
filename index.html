@@ -313,16 +313,29 @@
 
     <!-- Bottom Telemetry Strip (outside gameplay court — never obscures action) -->
     <section class="telemetry-bar" aria-label="Gameplay telemetry">
-      <!-- 1. Pendulum Position Gauge -->
+      <!-- 1. Pendulum Position & Weight Slide -->
       <div class="tele-card">
         <div class="tele-head">
-          <span class="tele-label">Pendulum Position</span>
+          <span class="tele-label">Pendulum &amp; Weight</span>
           <span class="tele-val" id="tele-pendulum-val">+24°</span>
         </div>
         <div class="pendulum-track" aria-hidden="true">
           <span class="track-center"></span>
           <span class="pendulum-pip pip-a" id="tele-pendulum-a"></span>
           <span class="pendulum-pip pip-b is-hidden" id="tele-pendulum-b"></span>
+        </div>
+        <div class="weight-slider-row">
+          <input
+            type="range"
+            class="weight-slider"
+            id="tele-weight-slider"
+            min="25"
+            max="100"
+            step="1"
+            value="76"
+            aria-label="Pendulum weight slide position"
+          />
+          <span class="weight-readout" id="tele-weight-val">76% • 652ms</span>
         </div>
       </div>
 
@@ -379,6 +392,7 @@
       <span><strong>Jump:</strong> W / Up / Space</span>
       <span><strong>Interact:</strong> E / Enter</span>
       <span><strong>Tempo:</strong> Q / R or − / +</span>
+      <span><strong>Weight Slide:</strong> Z / X or Drag</span>
       <span><strong>Mouse:</strong> Aim &amp; Click Nodes</span>
       <span><strong>Pause:</strong> P / Esc</span>
       <span><strong>Hitboxes:</strong> H</span>

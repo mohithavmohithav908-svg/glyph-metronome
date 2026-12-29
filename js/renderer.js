@@ -947,6 +947,65 @@
         ctx.arc(pw.pivotX, pw.pivotY, 6, 0, Math.PI * 2);
         ctx.fill();
 
+        // Calibration tick marks along the pendulum arm showing valid slide range
+        const { MIN_RATIO, MAX_RATIO } = GM.CONFIG.PENDULUM_WEIGHT;
+        ctx.save();
+        ctx.strokeStyle = "rgba(229, 194, 123, 0.42)";
+        ctx.lineWidth = 1.2;
+        for (let step = 0; step <= 4; step += 1) {
+          const r = MIN_RATIO + (step / 4) * (MAX_RATIO - MIN_RATIO);
+          const tx = pw.pivotX + Math.sin(pw.angle) * (pw.armLength * r);
+          const ty = pw.pivotY + Math.cos(pw.angle) * (pw.armLength * r);
+          const nx = Math.cos(pw.angle) * 6;
+          const ny = -Math.sin(pw.angle) * 6;
+          ctx.beginPath();
+          ctx.moveTo(tx - nx, ty - ny);
+          ctx.lineTo(tx + nx, ty + ny);
+          ctx.stroke();
+        }
+
+        // Slide-driven movable metronome weight collar
+        const ratio = pw.weightRatio || 0.7;
+        const wx = pw.pivotX + Math.sin(pw.angle) * (pw.armLength * ratio);
+        const wy = pw.pivotY + Math.cos(pw.angle) * (pw.armLength * ratio);
+        ctx.translate(wx, wy);
+        ctx.rotate(-pw.angle);
+
+        ctx.fillStyle = pw.draggingWeight
+          ? "#1e5953"
+          : pw.hoveredWeight
+            ? "#36281c"
+            : "#2a1f16";
+        ctx.strokeStyle = pw.draggingWeight || pw.hoveredWeight ? colors.glyphGlow : colors.goldBright;
+        ctx.lineWidth = pw.draggingWeight ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-14, -8, 28, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Center indicator jewel on sliding weight
+        ctx.fillStyle = pw.draggingWeight || pw.hoveredWeight ? "#b8fff6" : colors.goldBright;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Diegetic numerical feedback while dragging or hovering weight
+        if (pw.draggingWeight || pw.hoveredWeight) {
+          const intervalMs = Math.round(state.platformTempo.beatDuration * 1000);
+          const label = `${Math.round(ratio * 100)}% • ${intervalMs}ms`;
+          ctx.font = "700 10px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = "rgba(16, 10, 6, 0.9)";
+          ctx.fillRect(wx - tw / 2 - 6, wy - 28, tw + 12, 16);
+          ctx.strokeStyle = colors.glyphGlow;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(wx - tw / 2 - 6, wy - 28, tw + 12, 16);
+          ctx.fillStyle = "#b8fff6";
+          ctx.fillText(label, wx, wy - 17);
+        }
+
         // Heavy carved pendulum weight bob
         const bobGrad = ctx.createRadialGradient(
           pw.bobX - 6,

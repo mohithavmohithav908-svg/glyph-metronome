@@ -385,6 +385,27 @@ body {
   display: none;
 }
 
+.weight-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weight-slider {
+  flex: 1;
+  min-width: 60px;
+  height: 4px;
+  accent-color: var(--accent-teal);
+  cursor: pointer;
+}
+
+.weight-readout {
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-gold-bright);
+  white-space: nowrap;
+}
+
 /* Shared Linear Meter (Crystal Stability & Objective Progress) */
 .meter-track {
   position: relative;

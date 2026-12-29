@@ -40,6 +40,8 @@
     const telePendulumVal = document.getElementById("tele-pendulum-val");
     const telePendulumA = document.getElementById("tele-pendulum-a");
     const telePendulumB = document.getElementById("tele-pendulum-b");
+    const teleWeightSlider = document.getElementById("tele-weight-slider");
+    const teleWeightVal = document.getElementById("tele-weight-val");
     const teleCrystalVal = document.getElementById("tele-crystal-val");
     const teleCrystalBar = document.getElementById("tele-crystal-bar");
     const teleCadenceVal = document.getElementById("tele-cadence-val");
@@ -154,6 +156,13 @@
           telePendulumB.classList.add("is-hidden");
           telePendulumVal.textContent = `${deg0 >= 0 ? "+" : ""}${deg0}°`;
         }
+
+        const ratioPct = Math.round((p0.targetWeightRatio || p0.weightRatio || 0.76) * 100);
+        const intervalMs = Math.round(state.platformTempo.beatDuration * 1000);
+        if (document.activeElement !== teleWeightSlider) {
+          teleWeightSlider.value = String(ratioPct);
+        }
+        teleWeightVal.textContent = `${ratioPct}% • ${intervalMs}ms`;
       }
 
       // 2. Crystal stability meter
@@ -300,6 +309,10 @@
     root.__glyphMetronomeGame = game;
 
     // HUD buttons
+    teleWeightSlider.addEventListener("input", () => {
+      const ratio = Number(teleWeightSlider.value) / 100;
+      game.setPendulumWeightRatio(ratio);
+    });
     btnTempoDown.addEventListener("click", () => game.adjustTempo(-GM.CONFIG.BPM_STEP));
     btnTempoUp.addEventListener("click", () => game.adjustTempo(GM.CONFIG.BPM_STEP));
     btnHudTitle.addEventListener("click", () => {
