@@ -9,6 +9,9 @@
     MAX_DT: 0.05,
     TOTAL_LEVELS: 2,
     DEFAULT_BPM: 92,
+    MIN_BPM: 60,
+    MAX_BPM: 160,
+    BPM_STEP: 8,
     PHYSICS: {
       GRAVITY: 1450,
       PLAYER_MOVE_SPEED: 290,

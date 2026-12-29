@@ -130,6 +130,14 @@
       return this.wasPressed("KeyE") || this.wasPressed("Enter");
     }
 
+    tempoDownPressed() {
+      return this.wasPressed("BracketLeft") || this.wasPressed("Minus") || this.wasPressed("KeyQ");
+    }
+
+    tempoUpPressed() {
+      return this.wasPressed("BracketRight") || this.wasPressed("Equal") || this.wasPressed("KeyR");
+    }
+
     consumeClick() {
       if (!this.mouse.clicked) {
         return null;

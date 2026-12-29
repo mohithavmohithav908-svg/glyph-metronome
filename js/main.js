@@ -23,7 +23,10 @@
     const metricTimer = document.getElementById("metric-timer");
     const hudTimer = document.getElementById("hud-timer");
     const hudTempo = document.getElementById("hud-tempo");
+    const hudBeat = document.getElementById("hud-beat");
     const hudTempoDot = document.getElementById("hud-tempo-dot");
+    const btnTempoDown = document.getElementById("btn-tempo-down");
+    const btnTempoUp = document.getElementById("btn-tempo-up");
     const hudWind = document.getElementById("hud-wind");
     const hudState = document.getElementById("hud-state");
     const hudHazard = document.getElementById("hud-hazard");
@@ -232,6 +235,7 @@
       hudTimer.textContent = `${state.timer.remaining.toFixed(1)}s`;
       metricTimer.classList.toggle("is-warning", state.status === PLAYING && state.timer.remaining <= 20);
       hudTempo.textContent = `${state.platformTempo.bpm} BPM`;
+      hudBeat.textContent = `B${(state.platformTempo.currentBeat % 4) + 1}`;
       hudTempoDot.classList.toggle("is-beat", state.platformTempo.inBeatWindow);
       hudWind.textContent = state.desertWinds.label;
       hudState.textContent = STATUS_LABELS[state.status] || state.status;
@@ -296,6 +300,8 @@
     root.__glyphMetronomeGame = game;
 
     // HUD buttons
+    btnTempoDown.addEventListener("click", () => game.adjustTempo(-GM.CONFIG.BPM_STEP));
+    btnTempoUp.addEventListener("click", () => game.adjustTempo(GM.CONFIG.BPM_STEP));
     btnHudTitle.addEventListener("click", () => {
       setTitleView("home");
       game.returnToTitle();

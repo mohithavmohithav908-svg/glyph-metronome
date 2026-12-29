@@ -848,10 +848,19 @@
       for (let i = 0; i < state.pendulumWeights.length; i += 1) {
         const pw = state.pendulumWeights[i];
 
-        // Faint swing-arc telegraph for clear hazard readability
-        ctx.strokeStyle = "rgba(207, 160, 85, 0.14)";
-        ctx.setLineDash([4, 8]);
-        ctx.lineWidth = 1.5;
+        // Connected two-node metronome endpoints at the pendulum's swing extremes
+        const leftNodeX = pw.pivotX + Math.sin(-pw.maxAngle) * pw.armLength;
+        const leftNodeY = pw.pivotY + Math.cos(-pw.maxAngle) * pw.armLength;
+        const rightNodeX = pw.pivotX + Math.sin(pw.maxAngle) * pw.armLength;
+        const rightNodeY = pw.pivotY + Math.cos(pw.maxAngle) * pw.armLength;
+
+        const atLeft = pw.angle < -pw.maxAngle * 0.78;
+        const atRight = pw.angle > pw.maxAngle * 0.78;
+
+        // Glowing swing-arc conduit connecting both metronome nodes
+        ctx.strokeStyle = "rgba(82, 229, 212, 0.22)";
+        ctx.setLineDash([5, 7]);
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(
           pw.pivotX,
@@ -862,6 +871,22 @@
         );
         ctx.stroke();
         ctx.setLineDash([]);
+
+        const drawEndpointNode = (nx, ny, active) => {
+          ctx.fillStyle = active ? "#174843" : "#22160f";
+          ctx.beginPath();
+          ctx.arc(nx, ny, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = active ? colors.glyphGlow : colors.goldMuted;
+          ctx.lineWidth = active ? 2.4 : 1.6;
+          ctx.stroke();
+          ctx.fillStyle = active ? "#b8fff6" : colors.goldBright;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        drawEndpointNode(leftNodeX, leftNodeY, atLeft);
+        drawEndpointNode(rightNodeX, rightNodeY, atRight);
 
         // Vertical ceiling suspension mount anchored to temple frame
         ctx.strokeStyle = "#362820";

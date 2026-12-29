@@ -190,6 +190,12 @@
         this.state.debug.showHitboxes = !this.state.debug.showHitboxes;
       }
 
+      if (this.input.tempoDownPressed()) {
+        this.adjustTempo(-GM.CONFIG.BPM_STEP);
+      } else if (this.input.tempoUpPressed()) {
+        this.adjustTempo(GM.CONFIG.BPM_STEP);
+      }
+
       if (this.input.wasPressed("Digit1")) {
         this.loadLevel(0, this.state.status === PLAYING ? PLAYING : TITLE);
       } else if (this.input.wasPressed("Digit2") && this.isLevelUnlocked(1)) {
@@ -330,6 +336,20 @@
       }
     }
 
+    adjustTempo(deltaBpm) {
+      const { MIN_BPM, MAX_BPM } = GM.CONFIG;
+      const tempo = this.state.platformTempo;
+      const nextBpm = GM.Collision.clamp(tempo.bpm + deltaBpm, MIN_BPM, MAX_BPM);
+      if (nextBpm === tempo.bpm) {
+        return;
+      }
+      const prevPhase = tempo.beatPhase;
+      tempo.bpm = nextBpm;
+      tempo.beatDuration = 60 / nextBpm;
+      tempo.beatTimer = prevPhase * tempo.beatDuration;
+      this._emitState(true);
+    }
+
     _updateTempo(dt) {
       const tempo = this.state.platformTempo;
       tempo.beatTimer += dt;
@@ -353,30 +373,44 @@
     }
 
     _updatePendulums(dt) {
+      const tempo = this.state.platformTempo;
+      // Smoothly swing between the two connected metronome nodes in lockstep with currentBeat + beatPhase
+      const continuousBeat = tempo.currentBeat + tempo.beatPhase;
       for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
         const pw = this.state.pendulumWeights[i];
-        pw.phase += dt * pw.swingSpeed;
-        const nextAngle = Math.sin(pw.phase) * pw.maxAngle;
+        const phaseOffset = pw.phaseOffset || 0;
+        const nextAngle = Math.cos(continuousBeat * Math.PI + phaseOffset) * pw.maxAngle;
         pw.angularVelocity = dt > 0 ? (nextAngle - pw.angle) / dt : 0;
         pw.angle = nextAngle;
+        pw.phase = continuousBeat * Math.PI + phaseOffset;
         pw.bobX = pw.pivotX + Math.sin(pw.angle) * pw.armLength;
         pw.bobY = pw.pivotY + Math.cos(pw.angle) * pw.armLength;
       }
     }
 
     _updateMovingPlatforms(dt) {
+      const tempo = this.state.platformTempo;
+      const continuousBeat = tempo.currentBeat + tempo.beatPhase;
       for (let i = 0; i < this.state.movingPlatforms.length; i += 1) {
         const mp = this.state.movingPlatforms[i];
         const prevX = mp.x;
         const prevY = mp.y;
 
-        mp.progress += mp.direction * mp.speed * dt;
-        if (mp.progress >= 1) {
-          mp.progress = 1;
-          mp.direction = -1;
-        } else if (mp.progress <= 0) {
-          mp.progress = 0;
-          mp.direction = 1;
+        if (mp.tempoSynced) {
+          const offset = mp.initialProgress || 0;
+          const cycle = (continuousBeat * 0.25 + offset) % 2;
+          const nextProgress = cycle <= 1 ? cycle : 2 - cycle;
+          mp.direction = cycle <= 1 ? 1 : -1;
+          mp.progress = nextProgress;
+        } else {
+          mp.progress += mp.direction * mp.speed * dt;
+          if (mp.progress >= 1) {
+            mp.progress = 1;
+            mp.direction = -1;
+          } else if (mp.progress <= 0) {
+            mp.progress = 0;
+            mp.direction = 1;
+          }
         }
 
         // Smooth ease-in-out movement along waypoints

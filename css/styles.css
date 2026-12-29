@@ -133,7 +133,43 @@ body {
 .metric-tempo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+.btn-tempo {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(184, 139, 70, 0.55);
+  background: rgba(43, 27, 18, 0.9);
+  color: var(--accent-gold-bright);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-tempo:hover {
+  background: #3e281a;
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+.beat-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(82, 229, 212, 0.14);
+  border: 1px solid rgba(82, 229, 212, 0.35);
+  color: var(--accent-teal);
 }
 
 .tempo-dot {
