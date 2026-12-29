@@ -26,6 +26,7 @@
       },
       sandstone: {
         skyVariant: "dawn",
+        bounds: { left: 38, right: 1242, top: 24, bottom: 720 },
         duneLayers: [
           { baseY: 465, amplitude: 32, frequency: 0.0045, phase: 0.2, color: "#321f14" },
           { baseY: 515, amplitude: 24, frequency: 0.0065, phase: 1.7, color: "#4a2f1d" },
@@ -42,8 +43,8 @@
           { id: "ledge-mid", x: 360, y: 540, width: 150, height: 180, kind: "step" },
           { id: "ledge-far", x: 820, y: 540, width: 160, height: 180, kind: "step" },
           { id: "ground-goal", x: 980, y: 570, width: 300, height: 150, kind: "floor" },
-          { id: "platform-upper-left", x: 250, y: 420, width: 150, height: 24, kind: "ledge" },
-          { id: "platform-upper-right", x: 930, y: 410, width: 150, height: 24, kind: "ledge" }
+          { id: "platform-upper-left", x: 250, y: 482, width: 150, height: 24, kind: "ledge" },
+          { id: "platform-upper-right", x: 930, y: 476, width: 150, height: 24, kind: "ledge" }
         ]
       },
       obelisks: [
@@ -66,9 +67,9 @@
         }
       ],
       metronomeNodes: [
-        { id: "node-1", x: 325, y: 366, radius: 20, beatOffset: 0, hitWindow: 0.2 },
+        { id: "node-1", x: 325, y: 422, radius: 20, beatOffset: 0, hitWindow: 0.2 },
         { id: "node-2", x: 640, y: 412, radius: 22, beatOffset: 1, hitWindow: 0.2 },
-        { id: "node-3", x: 1005, y: 356, radius: 20, beatOffset: 2, hitWindow: 0.2 }
+        { id: "node-3", x: 1005, y: 416, radius: 20, beatOffset: 2, hitWindow: 0.2 }
       ],
       movingPlatforms: [
         {
@@ -123,6 +124,7 @@
       },
       sandstone: {
         skyVariant: "dusk",
+        bounds: { left: 38, right: 1242, top: 24, bottom: 720 },
         duneLayers: [
           { baseY: 455, amplitude: 38, frequency: 0.005, phase: 1.1, color: "#271812" },
           { baseY: 505, amplitude: 28, frequency: 0.007, phase: 2.5, color: "#3d261b" },
@@ -141,7 +143,7 @@
           { id: "ledge-center", x: 580, y: 520, width: 120, height: 200, kind: "step" },
           { id: "ledge-island-b", x: 790, y: 445, width: 155, height: 24, kind: "ledge" },
           { id: "ground-goal", x: 990, y: 550, width: 290, height: 170, kind: "floor" },
-          { id: "platform-high", x: 565, y: 315, width: 150, height: 22, kind: "ledge" }
+          { id: "platform-high", x: 565, y: 382, width: 150, height: 22, kind: "ledge" }
         ]
       },
       obelisks: [
@@ -177,9 +179,9 @@
         }
       ],
       metronomeNodes: [
-        { id: "node-1", x: 245, y: 390, radius: 19, beatOffset: 0, hitWindow: 0.16 },
-        { id: "node-2", x: 640, y: 262, radius: 22, beatOffset: 1, hitWindow: 0.16 },
-        { id: "node-3", x: 1030, y: 390, radius: 19, beatOffset: 2, hitWindow: 0.16 }
+        { id: "node-1", x: 245, y: 420, radius: 19, beatOffset: 0, hitWindow: 0.16 },
+        { id: "node-2", x: 640, y: 326, radius: 22, beatOffset: 1, hitWindow: 0.16 },
+        { id: "node-3", x: 1030, y: 420, radius: 19, beatOffset: 2, hitWindow: 0.16 }
       ],
       movingPlatforms: [
         {

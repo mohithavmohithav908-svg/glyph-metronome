@@ -412,8 +412,13 @@
         player.x += player.vx * dt;
         player.y += player.vy * dt;
 
-        // Horizontal viewport bounds
-        player.x = GM.Collision.clamp(player.x, 0, LOGICAL_WIDTH - player.width);
+        // Court stone wall & ceiling collision boundaries
+        const bounds = this.state.sandstone.bounds;
+        player.x = GM.Collision.clamp(player.x, bounds.left, bounds.right - player.width);
+        if (player.y < bounds.top) {
+          player.y = bounds.top;
+          if (player.vy < 0) player.vy = 0;
+        }
 
         // Collision resolution against sandstone blocks, moving platforms, and tilting beams
         const surface = GM.Collision.resolvePlayerSolidCollisions(

@@ -65,14 +65,20 @@
       this._drawGodRays(ctx, state, w, h);
       this._drawDistantMonoliths(ctx, state, w, h);
       this._drawDunes(ctx, state, w, h);
+      this._drawDesertGroundStrata(ctx, state, w, h);
       this._drawBackgroundPillars(ctx, state);
+      this._drawMechanicalStructures(ctx, state);
+      this._drawMetronomeNetwork(ctx, state);
       this._drawFloatingGlyphs(ctx, state);
       this._drawFogBanks(ctx, state, "mid");
       this._drawWindParticles(ctx, state, "back");
 
       // Core playable geometry & temple mechanisms
       this._drawGroundBlocks(ctx, state);
+      this._drawCrystalRoute(ctx, state);
+      this._drawCrystalAltar(ctx, state);
       this._drawObelisks(ctx, state);
+      this._drawCourtWallsAndArch(ctx, state, w, h);
       this._drawTiltingBeams(ctx, state);
       this._drawMovingPlatforms(ctx, state);
       this._drawMetronomeNodes(ctx, state);
@@ -405,10 +411,26 @@
           ctx.stroke();
         }
 
-        // Muted gold trim line on floating ancient platforms
+        // Subtle eroded corbel brackets & muted gold trim on floating ancient platforms
         if (b.kind === "ledge") {
+          ctx.fillStyle = colors.sandstoneDark;
+          ctx.beginPath();
+          ctx.moveTo(b.x + 10, b.y + b.height);
+          ctx.lineTo(b.x + 28, b.y + b.height);
+          ctx.lineTo(b.x + 14, b.y + b.height + 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(b.x + b.width - 10, b.y + b.height);
+          ctx.lineTo(b.x + b.width - 28, b.y + b.height);
+          ctx.lineTo(b.x + b.width - 14, b.y + b.height + 10);
+          ctx.closePath();
+          ctx.fill();
+
           ctx.fillStyle = colors.goldMuted;
           ctx.fillRect(b.x + 8, b.y + b.height - 5, b.width - 16, 2);
+          ctx.fillRect(b.x + 18, b.y + 11, 6, 8);
+          ctx.fillRect(b.x + b.width - 24, b.y + 11, 6, 8);
         }
 
         // Crisp dark outline
@@ -1129,17 +1151,322 @@
       ctx.stroke();
     }
 
+    _drawDesertGroundStrata(ctx, state, w, h) {
+      // Sunken chasm desert sand floor visible beneath ledges & tilting beam
+      const sandGrad = ctx.createLinearGradient(0, 622, 0, h);
+      sandGrad.addColorStop(0, "rgba(62, 39, 24, 0.35)");
+      sandGrad.addColorStop(0.42, "#593822");
+      sandGrad.addColorStop(1, "#2a190f");
+      ctx.fillStyle = sandGrad;
+      ctx.fillRect(0, 622, w, h - 622);
+
+      // Subtle rolling desert floor crest & fallen rubble silhouettes
+      ctx.fillStyle = "#3a2416";
+      const rubble = [
+        { x: 540, y: 652, rw: 44, rh: 24 },
+        { x: 598, y: 668, rw: 26, rh: 16 },
+        { x: 742, y: 656, rw: 50, rh: 22 },
+        { x: 468, y: 672, rw: 34, rh: 18 },
+        { x: 896, y: 666, rw: 38, rh: 20 }
+      ];
+      for (let i = 0; i < rubble.length; i += 1) {
+        const rb = rubble[i];
+        ctx.fillRect(rb.x, rb.y, rb.rw, rb.rh);
+        ctx.fillStyle = "rgba(218, 178, 124, 0.12)";
+        ctx.fillRect(rb.x, rb.y, rb.rw, 3);
+        ctx.fillStyle = "#3a2416";
+      }
+
+      // Faint chasm warning depth haze
+      const chasmMist = ctx.createLinearGradient(0, 608, 0, 668);
+      chasmMist.addColorStop(0, "rgba(18, 11, 7, 0)");
+      chasmMist.addColorStop(1, "rgba(18, 11, 7, 0.5)");
+      ctx.fillStyle = chasmMist;
+      ctx.fillRect(0, 608, w, 60);
+    }
+
+    _drawMechanicalStructures(ctx, state) {
+      const colors = GM.CONFIG.COLORS;
+      const phase = state.sandstone.ambientHeatPhase;
+
+      ctx.save();
+      for (let i = 0; i < state.pendulumWeights.length; i += 1) {
+        const pw = state.pendulumWeights[i];
+
+        // Vertical flanking iron guide rails & truss crossbars
+        ctx.strokeStyle = "rgba(74, 54, 38, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pw.pivotX - 30, 20);
+        ctx.lineTo(pw.pivotX - 30, pw.pivotY - 12);
+        ctx.moveTo(pw.pivotX + 30, 20);
+        ctx.lineTo(pw.pivotX + 30, pw.pivotY - 12);
+        ctx.stroke();
+
+        // Background interlocking bronze clockwork gear pair
+        const gears = [
+          { gx: pw.pivotX - 28, gy: 58, r: 22, teeth: 10, dir: 1 },
+          { gx: pw.pivotX + 26, gy: 72, r: 16, teeth: 8, dir: -1.25 }
+        ];
+        for (let g = 0; g < gears.length; g += 1) {
+          const gr = gears[g];
+          ctx.save();
+          ctx.translate(gr.gx, gr.gy);
+          ctx.rotate(phase * 0.45 * gr.dir + pw.angle * 0.6 * gr.dir);
+          ctx.fillStyle = "rgba(44, 31, 22, 0.78)";
+          ctx.beginPath();
+          ctx.arc(0, 0, gr.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(182, 136, 66, 0.45)";
+          ctx.lineWidth = 3;
+          for (let t = 0; t < gr.teeth; t += 1) {
+            const a = (t * Math.PI * 2) / gr.teeth;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * (gr.r - 2), Math.sin(a) * (gr.r - 2));
+            ctx.lineTo(Math.cos(a) * (gr.r + 5), Math.sin(a) * (gr.r + 5));
+            ctx.stroke();
+          }
+          ctx.fillStyle = colors.sandstoneShadow;
+          ctx.beginPath();
+          ctx.arc(0, 0, gr.r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawMetronomeNetwork(ctx, state) {
+      const nodes = state.metronomeNodes;
+      if (nodes.length === 0) return;
+
+      const goal = state.obelisks.find((o) => o.isGoal);
+      const chain = nodes.map((n) => ({ x: n.x, y: n.y, synced: n.synced }));
+      if (goal) {
+        chain.push({ x: goal.x + goal.width / 2, y: goal.y + 54, synced: false });
+      }
+
+      const phase = state.platformTempo.beatPhase;
+      ctx.save();
+      for (let i = 0; i < chain.length - 1; i += 1) {
+        const a = chain[i];
+        const b = chain[i + 1];
+        const activeLink = a.synced;
+
+        ctx.strokeStyle = activeLink
+          ? "rgba(82, 229, 212, 0.36)"
+          : "rgba(207, 160, 85, 0.14)";
+        ctx.lineWidth = activeLink ? 2 : 1.4;
+        ctx.setLineDash([5, 8]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Travelling rhythm pulse bead along the network conduit
+        const t = (phase + i * 0.33) % 1;
+        const px = a.x + (b.x - a.x) * t;
+        const py = a.y + (b.y - a.y) * t;
+        ctx.fillStyle = activeLink
+          ? "rgba(184, 255, 246, 0.78)"
+          : "rgba(229, 194, 123, 0.38)";
+        ctx.beginPath();
+        ctx.arc(px, py, activeLink ? 3.5 : 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawCrystalRoute(ctx, state) {
+      const blocks = state.sandstone.groundBlocks;
+      const pulse = 0.25 + state.platformTempo.beatPulse * 0.32;
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(82, 229, 212, ${pulse})`;
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < blocks.length; i += 1) {
+        const b = blocks[i];
+        if (b.width < 110) continue;
+        // Subtle directional chevron etched near top edge guiding right toward the Goal Obelisk
+        const cx = b.x + b.width * 0.5;
+        const cy = b.y + 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 6, cy - 11);
+        ctx.lineTo(cx, cy - 6);
+        ctx.lineTo(cx - 6, cy - 1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawCrystalAltar(ctx, state) {
+      const c = state.crystalPayload;
+      const colors = GM.CONFIG.COLORS;
+      const floorY = c.homeY + 34;
+
+      // Grounded sandstone relic cradle beneath crystal start point
+      ctx.fillStyle = colors.sandstoneDark;
+      ctx.fillRect(c.homeX - 24, floorY - 8, 48, 8);
+      ctx.fillStyle = colors.sandstoneBeige;
+      ctx.fillRect(c.homeX - 24, floorY - 8, 48, 2);
+      ctx.fillStyle = colors.goldMuted;
+      ctx.fillRect(c.homeX - 18, floorY - 12, 36, 4);
+
+      // Bronze cradle prongs curving softly up toward crystal
+      ctx.strokeStyle = colors.goldBright;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(c.homeX - 14, floorY - 12);
+      ctx.lineTo(c.homeX - 18, floorY - 22);
+      ctx.moveTo(c.homeX + 14, floorY - 12);
+      ctx.lineTo(c.homeX + 18, floorY - 22);
+      ctx.stroke();
+    }
+
+    _drawCourtWallsAndArch(ctx, state, w, h) {
+      const colors = GM.CONFIG.COLORS;
+      const bounds = state.sandstone.bounds || { left: 38, right: w - 38, top: 24, bottom: h };
+      const leftW = bounds.left;
+      const rightX = bounds.right;
+      const rightW = w - rightX;
+      const phase = state.sandstone.ambientHeatPhase;
+
+      // Left & right carved boundary sandstone walls
+      const drawSideWall = (x, width, isLeft) => {
+        const grad = ctx.createLinearGradient(x, 0, x + width, 0);
+        if (isLeft) {
+          grad.addColorStop(0, "#190f09");
+          grad.addColorStop(0.75, "#4f341f");
+          grad.addColorStop(1, "#825d3b");
+        } else {
+          grad.addColorStop(0, "#825d3b");
+          grad.addColorStop(0.25, "#4f341f");
+          grad.addColorStop(1, "#190f09");
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, 0, width, h);
+
+        if (this.stonePattern) {
+          ctx.fillStyle = this.stonePattern;
+          ctx.fillRect(x, 0, width, h);
+        }
+
+        // Masonry horizontal courses
+        ctx.strokeStyle = "rgba(18, 10, 5, 0.58)";
+        ctx.lineWidth = 1.5;
+        for (let y = 44; y < h; y += 44) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + width, y);
+          ctx.stroke();
+        }
+
+        // Inner bevel rim highlighting collision boundary cleanly
+        const rimX = isLeft ? x + width - 3 : x;
+        ctx.fillStyle = colors.goldMuted;
+        ctx.fillRect(rimX, 0, 3, h);
+
+        // Mounted flickering temple brazier sconce
+        const sconceX = isLeft ? x + width : x;
+        const sconceY = 300;
+        const dir = isLeft ? 1 : -1;
+        const flicker = 0.85 + Math.sin(phase * 8.5 + (isLeft ? 0 : 2)) * 0.15;
+
+        const fireGlow = ctx.createRadialGradient(
+          sconceX + dir * 10,
+          sconceY - 6,
+          2,
+          sconceX + dir * 10,
+          sconceY - 6,
+          64 * flicker
+        );
+        fireGlow.addColorStop(0, "rgba(255, 198, 102, 0.42)");
+        fireGlow.addColorStop(0.45, "rgba(209, 118, 44, 0.16)");
+        fireGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = fireGlow;
+        ctx.beginPath();
+        ctx.arc(sconceX + dir * 10, sconceY - 6, 64 * flicker, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Iron sconce bracket & flame tip
+        ctx.fillStyle = colors.pendulumMetal;
+        ctx.fillRect(isLeft ? sconceX : sconceX - 14, sconceY, 14, 5);
+        ctx.fillStyle = "#ffcb6b";
+        ctx.beginPath();
+        ctx.moveTo(sconceX + dir * 4, sconceY);
+        ctx.lineTo(sconceX + dir * 9, sconceY - 12 * flicker);
+        ctx.lineTo(sconceX + dir * 13, sconceY);
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      drawSideWall(0, leftW, true);
+      drawSideWall(rightX, rightW, false);
+
+      // Massive overhead temple stone lintel / ceiling collision beam
+      const topGrad = ctx.createLinearGradient(0, 0, 0, bounds.top);
+      topGrad.addColorStop(0, "#140c08");
+      topGrad.addColorStop(0.7, "#3a2517");
+      topGrad.addColorStop(1, "#6b4a2e");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, w, bounds.top);
+      ctx.fillStyle = colors.goldMuted;
+      ctx.fillRect(leftW, bounds.top - 2, rightX - leftW, 2);
+    }
+
     _drawDebugOverlay(ctx, state) {
       ctx.save();
+      const bounds = state.sandstone.bounds || { left: 38, right: this.logicalWidth - 38, top: 24, bottom: this.logicalHeight };
+
+      // Outer court collision bounds (amber dashed)
+      ctx.strokeStyle = "rgba(236, 208, 140, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+      ctx.setLineDash([]);
+
+      // Static sandstone ground & floating platform collision boxes
+      ctx.strokeStyle = "rgba(82, 229, 212, 0.55)";
+      for (let i = 0; i < state.sandstone.groundBlocks.length; i += 1) {
+        const b = state.sandstone.groundBlocks[i];
+        ctx.strokeRect(b.x, b.y, b.width, b.height);
+      }
+
+      // Moving platforms
+      ctx.strokeStyle = "rgba(120, 255, 240, 0.9)";
+      for (let i = 0; i < state.movingPlatforms.length; i += 1) {
+        const mp = state.movingPlatforms[i];
+        ctx.strokeRect(mp.x, mp.y, mp.width, mp.height);
+      }
+
+      // Tilting beam top surface line
+      ctx.strokeStyle = "rgba(229, 194, 123, 0.95)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < state.tiltingBeams.length; i += 1) {
+        const ep = GM.Collision.getTiltedBeamEndpoints(state.tiltingBeams[i]);
+        ctx.beginPath();
+        ctx.moveTo(ep.leftX, ep.leftY - state.tiltingBeams[i].thickness / 2);
+        ctx.lineTo(ep.rightX, ep.rightY - state.tiltingBeams[i].thickness / 2);
+        ctx.stroke();
+      }
+
+      // Crystal hit circle
       ctx.strokeStyle = "rgba(82, 229, 212, 0.9)";
       ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(state.crystalPayload.x, state.crystalPayload.y, state.crystalPayload.radius, 0, Math.PI * 2);
+      ctx.stroke();
 
+      // Player bounding box
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
       for (let i = 0; i < state.players.length; i += 1) {
         const p = state.players[i];
         ctx.strokeRect(p.x, p.y, p.width, p.height);
       }
 
-      ctx.strokeStyle = "rgba(201, 91, 60, 0.9)";
+      // Pendulum bob hit circle
+      ctx.strokeStyle = "rgba(201, 91, 60, 0.95)";
       for (let i = 0; i < state.pendulumWeights.length; i += 1) {
         const pw = state.pendulumWeights[i];
         ctx.beginPath();
@@ -1148,28 +1475,28 @@
       }
 
       ctx.fillStyle = "rgba(14, 9, 6, 0.88)";
-      ctx.fillRect(14, 14, 290, 96);
+      ctx.fillRect(50, 34, 300, 96);
       ctx.strokeStyle = "rgba(207, 160, 85, 0.7)";
-      ctx.strokeRect(14, 14, 290, 96);
+      ctx.strokeRect(50, 34, 300, 96);
 
       ctx.fillStyle = "#e9d7bc";
       ctx.font = "12px monospace";
       ctx.textAlign = "left";
-      ctx.fillText(`FPS: ${state.debug.fps}  dt: ${state.debug.lastDt.toFixed(3)}s`, 24, 34);
+      ctx.fillText(`FPS: ${state.debug.fps}  dt: ${state.debug.lastDt.toFixed(3)}s`, 60, 54);
       ctx.fillText(
         `Player Ground: ${state.collisions.playerGrounded}  Plat: ${state.collisions.onPlatformId || "-"}  Beam: ${state.collisions.onBeamId || "-"}`,
-        24,
-        52
+        60,
+        72
       );
       ctx.fillText(
         `Beat: ${state.platformTempo.currentBeat}  Wind: ${state.desertWinds.currentStrength.toFixed(1)}  HitPendulum: ${state.collisions.hitPendulum}`,
-        24,
-        70
+        60,
+        90
       );
       ctx.fillText(
-        `Mouse: (${Math.round(state.pointer.x)}, ${Math.round(state.pointer.y)})  State: ${state.status}`,
-        24,
-        88
+        `Bounds: [${bounds.left}, ${bounds.right}]  Mouse: (${Math.round(state.pointer.x)}, ${Math.round(state.pointer.y)})`,
+        60,
+        108
       );
       ctx.restore();
     }

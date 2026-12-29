@@ -60,6 +60,7 @@
       sandstone: {
         width: LOGICAL_WIDTH,
         height: LOGICAL_HEIGHT,
+        bounds: { left: 38, right: LOGICAL_WIDTH - 38, top: 24, bottom: LOGICAL_HEIGHT },
         skyVariant: "dawn",
         duneLayers: [],
         groundBlocks: [],
@@ -221,6 +222,9 @@
 
     // Sandstone environment
     state.sandstone.skyVariant = levelData.sandstone.skyVariant;
+    state.sandstone.bounds = levelData.sandstone.bounds
+      ? { ...levelData.sandstone.bounds }
+      : { left: 38, right: GM.CONFIG.LOGICAL_WIDTH - 38, top: 24, bottom: GM.CONFIG.LOGICAL_HEIGHT };
     state.sandstone.duneLayers = levelData.sandstone.duneLayers.map((d) => ({ ...d }));
     state.sandstone.groundBlocks = levelData.sandstone.groundBlocks.map((b) => ({ ...b }));
     state.sandstone.backgroundPillars = levelData.sandstone.backgroundPillars.map((p) => ({ ...p }));
