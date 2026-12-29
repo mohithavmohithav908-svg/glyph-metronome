@@ -94,6 +94,7 @@
 
       // Crisp diegetic HUD elements on top of lighting
       this._drawTempoBar(ctx, state, w);
+      this._drawTutorialCallout(ctx, state);
       this._drawPointerFeedback(ctx, state);
 
       if (state.debug.showHitboxes) {
@@ -1389,6 +1390,58 @@
         ? GM.CONFIG.COLORS.glyphGlow
         : GM.CONFIG.COLORS.goldBright;
       ctx.fillRect(needleX - 3, y - 3, 6, barH + 6);
+    }
+
+    _drawTutorialCallout(ctx, state) {
+      const tut = state.tutorial;
+      if (!tut || !tut.active || tut.completed || state.status !== GM.CONFIG.GAME_STATES.PLAYING) {
+        return;
+      }
+      const step = tut.steps[tut.stepIndex];
+      if (!step) return;
+
+      // Anchor instruction near the relevant gameplay object
+      let ax = 640;
+      let ay = 92;
+      if (step.id === "obelisk" && state.obelisks[0]) {
+        ax = state.obelisks[0].x + state.obelisks[0].width / 2 + 78;
+        ay = state.obelisks[0].y - 18;
+      } else if (step.id === "node" && state.metronomeNodes[0]) {
+        ax = state.metronomeNodes[0].x;
+        ay = state.metronomeNodes[0].y - 52;
+      } else if (step.id === "weight" && state.pendulumWeights[0]) {
+        ax = state.pendulumWeights[0].pivotX;
+        ay = state.pendulumWeights[0].pivotY + 92;
+      } else if (step.id === "cadence" && state.movingPlatforms[0]) {
+        ax = state.movingPlatforms[0].x + state.movingPlatforms[0].width / 2;
+        ay = state.movingPlatforms[0].y - 34;
+      } else if (step.id === "balance" && state.crystalPayload) {
+        ax = state.crystalPayload.x;
+        ay = state.crystalPayload.y - 46;
+      }
+
+      const label = `STEP ${tut.stepIndex + 1}/${tut.steps.length}: ${step.text}`;
+      ctx.save();
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 20;
+      const bh = 24;
+      const bx = Math.max(48, Math.min(this.logicalWidth - 48 - bw, ax - bw / 2));
+      const by = Math.max(36, Math.min(this.logicalHeight - 40 - bh, ay - bh / 2));
+
+      ctx.fillStyle = "rgba(18, 11, 7, 0.92)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.fill();
+      ctx.strokeStyle = GM.CONFIG.COLORS.glyphGlow;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = "#c9fff7";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, bx + 10, by + bh / 2 + 0.5);
+      ctx.restore();
     }
 
     _drawPointerFeedback(ctx, state) {

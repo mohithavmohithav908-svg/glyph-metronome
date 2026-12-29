@@ -191,6 +191,14 @@
         clickPulse: 0
       },
 
+      // Level 1 interactive step-by-step tutorial state
+      tutorial: {
+        active: false,
+        stepIndex: 0,
+        completed: false,
+        steps: []
+      },
+
       // Diagnostic & loop metrics
       debug: {
         showHitboxes: false,
@@ -399,6 +407,37 @@
     // Pointer reset
     state.pointer.hoveredNodeId = null;
     state.pointer.clickPulse = 0;
+
+    // Level 1 interactive tutorial setup (disabled on Level 2)
+    if (levelData.index === 0) {
+      state.tutorial = {
+        active: true,
+        stepIndex: 0,
+        completed: false,
+        didSlideWeight: false,
+        didMatchSync: false,
+        didBalanceBeam: false,
+        balanceHoldTime: 0,
+        steps: [
+          { id: "obelisk", text: "Approach Obelisk & press [E]" },
+          { id: "node", text: "Click a Metronome Node to sync" },
+          { id: "weight", text: "Slide Weight [Z / X] or Drag" },
+          { id: "cadence", text: "Match Platform Rhythm (SAFE)" },
+          { id: "balance", text: "Balance Crystal with [J / L]" }
+        ]
+      };
+    } else {
+      state.tutorial = {
+        active: false,
+        stepIndex: 0,
+        completed: true,
+        didSlideWeight: false,
+        didMatchSync: false,
+        didBalanceBeam: false,
+        balanceHoldTime: 0,
+        steps: []
+      };
+    }
 
     state.statusMessage = "";
     state.statusReason = "";

@@ -228,6 +228,7 @@
       this._updateWeightSliding(dt);
       this._updateTiltingBeamsAndCrystal(dt);
       this._handleNodeClicks();
+      this._updateTutorial(dt);
     }
 
     _syncPointerState(dt) {
@@ -376,7 +377,55 @@
       for (let i = 0; i < this.state.pendulumWeights.length; i += 1) {
         this.state.pendulumWeights[i].targetWeightRatio = clamped;
       }
+      if (!this.state.pendulumWeights.length) {
+        return;
+      }
+      if (this.state.tutorial && this.state.tutorial.active && this.state.tutorial.stepIndex === 2) {
+        this.state.tutorial.didSlideWeight = true;
+      }
       this._emitState(true);
+    }
+
+    _updateTutorial(dt) {
+      const tut = this.state.tutorial;
+      if (!tut || !tut.active || tut.completed) {
+        return;
+      }
+      const step = tut.steps[tut.stepIndex];
+      if (!step) {
+        tut.completed = true;
+        tut.active = false;
+        return;
+      }
+
+      if (step.id === "obelisk") {
+        if (this.state.obelisks.some((o) => o.charged)) {
+          tut.stepIndex += 1;
+        }
+      } else if (step.id === "node") {
+        if (this.state.score.nodesSynced > 0) {
+          tut.stepIndex += 1;
+        }
+      } else if (step.id === "weight") {
+        if (tut.didSlideWeight) {
+          tut.stepIndex += 1;
+        }
+      } else if (step.id === "cadence") {
+        if (this.state.platformTempo.syncState === "synced") {
+          tut.didMatchSync = true;
+          tut.stepIndex += 1;
+        }
+      } else if (step.id === "balance") {
+        const balanced = !this.state.crystalPayload.unsafeWarning && Math.abs(this.state.crystalPayload.beamOffset) < 42;
+        if (this.input.getBeamBalanceAxis() !== 0 || balanced) {
+          tut.balanceHoldTime += dt;
+        }
+        if (tut.balanceHoldTime >= 1.5) {
+          tut.didBalanceBeam = true;
+          tut.completed = true;
+          tut.active = false;
+        }
+      }
     }
 
     _updateWeightSliding(dt) {
