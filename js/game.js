@@ -530,7 +530,12 @@
         playerTorque += playerOffset * 0.65;
       }
 
-      const desyncAmp = tempo.syncState === "synced" ? 0.025 : tempo.syncState === "near" ? 0.22 : 0.46;
+      const isLevel2 = this.state.levelProgression.currentLevel === 1;
+      const desyncAmp = tempo.syncState === "synced"
+        ? (isLevel2 ? 0.05 : 0.025)
+        : tempo.syncState === "near"
+          ? (isLevel2 ? 0.3 : 0.22)
+          : (isLevel2 ? 0.56 : 0.46);
       const rhythmTilt = Math.sin((tempo.currentBeat + tempo.beatPhase) * Math.PI * 0.5) * desyncAmp;
       const crystalTorque = (crystal.beamOffset / halfLen) * 0.28;
 
