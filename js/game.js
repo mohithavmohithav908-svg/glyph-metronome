@@ -215,9 +215,10 @@
         return;
       }
 
-      // Active gameplay foundation: timer, player movement, collision checks
+      // Active gameplay foundation: timer, player movement, obelisk interaction, collision checks
       this._updateTimer(dt);
       this._updatePlayers(dt);
+      this._updateObelisks(dt);
       this._handleNodeClicks();
     }
 
@@ -241,6 +242,62 @@
       }
     }
 
+    _updateObelisks(dt) {
+      const player = this.state.players[0];
+      if (!player) return;
+
+      const wantsInteract = this.input.interactPressed();
+      const nearId = this.state.collisions.nearObeliskId;
+
+      for (let i = 0; i < this.state.obelisks.length; i += 1) {
+        const o = this.state.obelisks[i];
+        o.nearby = o.id === nearId;
+
+        const targetResonance = o.charged ? 1 : o.nearby ? 0.45 : 0;
+        o.resonance += (targetResonance - o.resonance) * Math.min(1, dt * 6);
+
+        const targetLever = o.charged ? 0.48 : -0.45;
+        o.leverAngle += (targetLever - o.leverAngle) * Math.min(1, dt * 9);
+
+        if (o.charged) {
+          o.gearAngle += dt * 1.4;
+        } else if (o.nearby) {
+          o.gearAngle += dt * 0.35;
+        }
+
+        if (o.activationPulse > 0) {
+          o.activationPulse = Math.max(0, o.activationPulse - dt * 1.7);
+        }
+
+        if (wantsInteract && o.nearby) {
+          this.activateObelisk(o, player);
+        }
+      }
+    }
+
+    activateObelisk(obelisk, player) {
+      if (!obelisk || !player) return;
+
+      const wasCharged = obelisk.charged;
+      obelisk.charged = true;
+      obelisk.activationPulse = 1;
+
+      const targetX = obelisk.x + obelisk.width / 2;
+      const targetY = obelisk.y + obelisk.height * 0.48;
+      player.facing = targetX >= player.x + player.width / 2 ? 1 : -1;
+      player.interactTimer = 0.45;
+      player.interactTargetX = targetX;
+      player.interactTargetY = targetY;
+      player.animState = "interact";
+
+      if (!wasCharged) {
+        this.state.score.current += 50;
+        if (this.state.score.current > this.state.score.best) {
+          this.state.score.best = this.state.score.current;
+        }
+      }
+    }
+
     _handleNodeClicks() {
       const click = this.input.consumeClick();
       if (!click) {
@@ -249,6 +306,18 @@
       this.state.pointer.lastClickX = click.x;
       this.state.pointer.lastClickY = click.y;
       this.state.pointer.clickPulse = 1;
+
+      // Allow mouse click to activate a nearby obelisk
+      const player = this.state.players[0];
+      if (player) {
+        for (let i = 0; i < this.state.obelisks.length; i += 1) {
+          const o = this.state.obelisks[i];
+          if (o.nearby && GM.Collision.pointInRect(click.x, click.y, { x: o.x - 10, y: o.y - 10, width: o.width + 20, height: o.height + 16 })) {
+            this.activateObelisk(o, player);
+            return;
+          }
+        }
+      }
 
       for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
         const node = this.state.metronomeNodes[i];
@@ -418,6 +487,19 @@
         if (player.y < bounds.top) {
           player.y = bounds.top;
           if (player.vy < 0) player.vy = 0;
+        }
+
+        // Player animation state machine
+        player.animTime += dt;
+        if (player.interactTimer > 0) {
+          player.interactTimer = Math.max(0, player.interactTimer - dt);
+          player.animState = "interact";
+        } else if (!player.onGround) {
+          player.animState = "jump";
+        } else if (Math.abs(player.vx) > 10) {
+          player.animState = "run";
+        } else {
+          player.animState = "idle";
         }
 
         // Collision resolution against sandstone blocks, moving platforms, and tilting beams

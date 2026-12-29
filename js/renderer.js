@@ -456,14 +456,27 @@
         ctx.fillStyle = colors.sandstoneBeige;
         ctx.fillRect(o.x - 8, o.y + o.height - 12, o.width + 16, 2);
 
-        // Goal obelisk tall spectral aura behind shaft
-        if (o.isGoal) {
-          const beamGrad = ctx.createLinearGradient(centerX, o.y - 120, centerX, o.y + o.height);
+        // Proximity / activation highlight aura behind obelisk
+        if (o.isGoal || o.nearby || o.charged) {
+          const strength = o.charged ? 0.24 : o.nearby ? 0.16 : 0.12;
+          const beamGrad = ctx.createLinearGradient(centerX, o.y - 110, centerX, o.y + o.height);
           beamGrad.addColorStop(0, "rgba(82, 229, 212, 0)");
-          beamGrad.addColorStop(0.55, `rgba(82, 229, 212, ${0.12 + pulse * 0.1})`);
-          beamGrad.addColorStop(1, "rgba(82, 229, 212, 0.24)");
+          beamGrad.addColorStop(0.55, `rgba(82, 229, 212, ${strength + pulse * 0.08})`);
+          beamGrad.addColorStop(1, `rgba(82, 229, 212, ${strength + 0.12})`);
           ctx.fillStyle = beamGrad;
-          ctx.fillRect(centerX - 38, o.y - 120, 76, o.height + 120);
+          ctx.fillRect(centerX - 38, o.y - 110, 76, o.height + 110);
+        }
+
+        // Expanding shockwave ring on activation
+        if (o.activationPulse > 0) {
+          const r = 24 + (1 - o.activationPulse) * 86;
+          ctx.save();
+          ctx.strokeStyle = `rgba(184, 255, 246, ${o.activationPulse})`;
+          ctx.lineWidth = 3 * o.activationPulse;
+          ctx.beginPath();
+          ctx.arc(centerX, o.y + o.height * 0.45, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
 
         // Tapered monolith body with dramatic side shading
@@ -490,8 +503,12 @@
           ctx.restore();
         }
 
-        ctx.strokeStyle = colors.sandstoneShadow;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = o.nearby
+          ? "rgba(82, 229, 212, 0.92)"
+          : o.charged
+            ? "rgba(229, 194, 123, 0.85)"
+            : colors.sandstoneShadow;
+        ctx.lineWidth = o.nearby ? 2.6 : 2;
         ctx.beginPath();
         ctx.moveTo(o.x, o.y + o.height - 12);
         ctx.lineTo(o.x + 6, o.y + 24);
@@ -500,6 +517,43 @@
         ctx.lineTo(o.x + o.width, o.y + o.height - 12);
         ctx.closePath();
         ctx.stroke();
+
+        // Embedded mechanical bronze dial gear on plinth
+        const gearY = o.y + o.height - 18;
+        ctx.save();
+        ctx.translate(centerX, gearY);
+        ctx.rotate(o.gearAngle || 0);
+        ctx.fillStyle = "#2b1f18";
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = o.charged ? colors.glyphGlow : colors.goldMuted;
+        ctx.lineWidth = 1.6;
+        for (let t = 0; t < 6; t += 1) {
+          const a = (t * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5);
+          ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Mechanical lever handle projecting from the right side of the plinth
+        const leverPivotX = o.x + o.width + 6;
+        const leverPivotY = o.y + o.height - 10;
+        const leverLen = 20;
+        const leverTipX = leverPivotX + Math.sin(o.leverAngle || -0.45) * leverLen;
+        const leverTipY = leverPivotY - Math.cos(o.leverAngle || -0.45) * leverLen;
+        ctx.strokeStyle = colors.goldMuted;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(leverPivotX, leverPivotY);
+        ctx.lineTo(leverTipX, leverTipY);
+        ctx.stroke();
+        ctx.fillStyle = o.charged ? colors.glyphGlow : colors.danger;
+        ctx.beginPath();
+        ctx.arc(leverTipX, leverTipY, 4, 0, Math.PI * 2);
+        ctx.fill();
 
         // Pyramidion muted-gold cap inlay
         ctx.fillStyle = o.isGoal ? colors.goldBright : colors.obeliskTrim;
@@ -551,6 +605,23 @@
           ctx.fillStyle = "#b8fff6";
           ctx.font = "700 11px Segoe UI, sans-serif";
           ctx.fillText("GOAL", centerX, floatY - 18);
+        }
+
+        // Diegetic proximity prompt when player approaches obelisk
+        if (o.nearby) {
+          const promptY = o.isGoal ? o.y - 60 : o.y - 22;
+          const label = o.charged ? "Activated ✓" : "[E] Activate";
+          ctx.font = "700 11px Segoe UI, sans-serif";
+          const tw = ctx.measureText(label).width;
+          const bx = centerX - tw / 2 - 9;
+          const by = promptY - 11;
+          ctx.fillStyle = "rgba(18, 11, 7, 0.92)";
+          ctx.fillRect(bx, by, tw + 18, 22);
+          ctx.strokeStyle = o.charged ? colors.glyphGlow : colors.goldBright;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx, by, tw + 18, 22);
+          ctx.fillStyle = o.charged ? "#b8fff6" : colors.goldBright;
+          ctx.fillText(label, centerX, promptY + 1);
         }
       }
     }
@@ -970,43 +1041,95 @@
       for (let i = 0; i < state.players.length; i += 1) {
         const p = state.players[i];
         const centerX = p.x + p.width / 2;
+        const animT = p.animTime || phase;
+        const isRunning = p.animState === "run";
+        const isJumping = p.animState === "jump";
+        const isInteracting = p.animState === "interact" && p.interactTimer > 0;
+
+        // Idle breathe / run bob offset
+        const bobY = isRunning
+          ? Math.abs(Math.sin(animT * 14)) * -3.5
+          : isJumping
+            ? -2
+            : Math.sin(animT * 3.2) * 1.6;
+        const lean = isRunning ? p.facing * 2.5 : 0;
+
+        // Interaction energy tether arc from raised hand to obelisk
+        if (isInteracting && p.interactTargetX !== null) {
+          const handX = centerX + p.facing * 18;
+          const handY = p.y + 24 + bobY;
+          const alpha = Math.min(1, p.interactTimer / 0.45);
+          ctx.save();
+          ctx.strokeStyle = `rgba(82, 229, 212, ${alpha * 0.9})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(handX, handY);
+          ctx.quadraticCurveTo(
+            (handX + p.interactTargetX) / 2,
+            Math.min(handY, p.interactTargetY) - 24,
+            p.interactTargetX,
+            p.interactTargetY
+          );
+          ctx.stroke();
+          ctx.fillStyle = `rgba(184, 255, 246, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(handX, handY, 6 + (1 - alpha) * 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         // Subtle rim aura so player never melts into dark temple corners
-        const rim = ctx.createRadialGradient(centerX, p.y + 22, 4, centerX, p.y + 26, 38);
-        rim.addColorStop(0, "rgba(229, 194, 123, 0.22)");
+        const rim = ctx.createRadialGradient(centerX, p.y + 22 + bobY, 4, centerX, p.y + 26 + bobY, 40);
+        rim.addColorStop(0, isInteracting ? "rgba(82, 229, 212, 0.34)" : "rgba(229, 194, 123, 0.22)");
         rim.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = rim;
         ctx.beginPath();
-        ctx.arc(centerX, p.y + 26, 38, 0, Math.PI * 2);
+        ctx.arc(centerX, p.y + 26 + bobY, 40, 0, Math.PI * 2);
         ctx.fill();
 
         // Ground shadow
         ctx.fillStyle = "rgba(8, 4, 2, 0.55)";
         ctx.beginPath();
-        ctx.ellipse(centerX, p.y + p.height + 2, p.width * 0.62, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(centerX, p.y + p.height + 2, p.width * (isJumping ? 0.44 : 0.62), 5, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        // Animated boots / stride
+        const stride = isRunning ? Math.sin(animT * 14) * 6 : isJumping ? 4 : 0;
+        ctx.fillStyle = "#16110e";
+        ctx.fillRect(centerX - 8 + stride * 0.6, p.y + p.height - 6, 6, 6);
+        ctx.fillRect(centerX + 2 - stride * 0.6, p.y + p.height - 6, 6, 6);
 
         // Tattered cloak body
         ctx.fillStyle = colors.playerCloak;
         ctx.beginPath();
-        ctx.moveTo(p.x + 4, p.y + 20);
-        ctx.lineTo(p.x + p.width - 4, p.y + 20);
-        ctx.lineTo(p.x + p.width, p.y + p.height);
-        ctx.lineTo(p.x + p.width - 8, p.y + p.height - 4);
-        ctx.lineTo(centerX, p.y + p.height);
-        ctx.lineTo(p.x + 8, p.y + p.height - 5);
-        ctx.lineTo(p.x, p.y + p.height);
+        ctx.moveTo(p.x + 4 + lean, p.y + 20 + bobY);
+        ctx.lineTo(p.x + p.width - 4 + lean, p.y + 20 + bobY);
+        ctx.lineTo(p.x + p.width + (isRunning ? -p.facing * 4 : 0), p.y + p.height - 3);
+        ctx.lineTo(p.x + p.width - 8, p.y + p.height - 6);
+        ctx.lineTo(centerX, p.y + p.height - 2);
+        ctx.lineTo(p.x + 8, p.y + p.height - 7);
+        ctx.lineTo(p.x + (isRunning ? -p.facing * 4 : 0), p.y + p.height - 3);
         ctx.closePath();
         ctx.fill();
 
         // Subtle side highlight for crisp silhouette
         ctx.fillStyle = colors.playerCloakLight;
-        ctx.fillRect(p.x + 6, p.y + 22, 6, p.height - 28);
+        ctx.fillRect(p.x + 6 + lean, p.y + 22 + bobY, 6, p.height - 30);
+
+        // Outstretched arm during interaction
+        if (isInteracting) {
+          ctx.strokeStyle = colors.playerScarf;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(centerX + p.facing * 6, p.y + 28 + bobY);
+          ctx.lineTo(centerX + p.facing * 18, p.y + 24 + bobY);
+          ctx.stroke();
+        }
 
         // Hooded head
         ctx.fillStyle = "#16242b";
         ctx.beginPath();
-        ctx.arc(centerX, p.y + 14, 12, 0, Math.PI * 2);
+        ctx.arc(centerX + lean, p.y + 14 + bobY, 12, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = "rgba(229, 194, 123, 0.45)";
         ctx.lineWidth = 1.2;
@@ -1014,17 +1137,17 @@
 
         // Eerie glowing visor eyes
         ctx.fillStyle = colors.glyphGlow;
-        ctx.fillRect(centerX + (p.facing > 0 ? 2 : -8), p.y + 11, 6, 3.5);
+        ctx.fillRect(centerX + lean + (p.facing > 0 ? 2 : -8), p.y + 11 + bobY, 6, 3.5);
 
         // Muted gold desert mantle & flowing scarf
         ctx.fillStyle = colors.playerScarf;
-        ctx.fillRect(p.x + 2, p.y + 20, p.width - 4, 6);
+        ctx.fillRect(p.x + 2 + lean, p.y + 20 + bobY, p.width - 4, 6);
         const scarfDir = -p.facing;
-        const flutter = Math.sin(phase * 5.2) * 3.5;
+        const flutter = Math.sin(animT * (isRunning ? 12 : 5.2)) * (isRunning ? 6 : 3.5);
         ctx.beginPath();
-        ctx.moveTo(centerX + scarfDir * 10, p.y + 22);
-        ctx.lineTo(centerX + scarfDir * 28, p.y + 28 + flutter);
-        ctx.lineTo(centerX + scarfDir * 12, p.y + 30);
+        ctx.moveTo(centerX + lean + scarfDir * 10, p.y + 22 + bobY);
+        ctx.lineTo(centerX + lean + scarfDir * (isRunning ? 34 : 28), p.y + 28 + bobY + flutter);
+        ctx.lineTo(centerX + lean + scarfDir * 12, p.y + 30 + bobY);
         ctx.closePath();
         ctx.fill();
       }

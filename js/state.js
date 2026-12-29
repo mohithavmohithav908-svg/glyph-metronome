@@ -216,7 +216,12 @@
         carryingCrystalId: null,
         glyphEnergy: 100,
         health: 3,
-        maxHealth: 3
+        maxHealth: 3,
+        animState: "idle",
+        animTime: 0,
+        interactTimer: 0,
+        interactTargetX: null,
+        interactTargetY: null
       }
     ];
 
@@ -234,7 +239,11 @@
     state.obelisks = levelData.obelisks.map((o) => ({
       ...o,
       charged: false,
-      resonance: 0
+      resonance: 0,
+      activationPulse: 0,
+      leverAngle: -0.45,
+      nearby: false,
+      gearAngle: 0
     }));
 
     // Pendulum weights

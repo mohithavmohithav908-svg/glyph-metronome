@@ -126,6 +126,10 @@
       return this.wasPressed("Space") || this.wasPressed("ArrowUp") || this.wasPressed("KeyW");
     }
 
+    interactPressed() {
+      return this.wasPressed("KeyE") || this.wasPressed("Enter");
+    }
+
     consumeClick() {
       if (!this.mouse.clicked) {
         return null;
