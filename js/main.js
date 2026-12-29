@@ -67,9 +67,9 @@
       btnSecondary.hidden = true;
 
       if (state.status === TITLE) {
-        overlayKicker.textContent = "Milestone 1 Architecture";
+        overlayKicker.textContent = "Milestone 2 • Horror Temple Visuals";
         overlayTitle.textContent = "Glyph Metronome";
-        overlayMessage.textContent = `${state.levelProgression.levelSubtitle} — Game loop, sandstone scene, entity states, input, collision helpers, and two level definitions initialized.`;
+        overlayMessage.textContent = `${state.levelProgression.levelSubtitle} — Ancient sandstone monoliths, animated carved glyphs, pendulum mechanisms, fog, dust, and cinematic lighting.`;
         btnPrimary.textContent = `Start Level ${state.levelProgression.currentLevel + 1}`;
       } else if (state.status === PAUSED) {
         overlayKicker.textContent = state.levelProgression.levelName;

@@ -27,9 +27,9 @@
       sandstone: {
         skyVariant: "dawn",
         duneLayers: [
-          { baseY: 465, amplitude: 32, frequency: 0.0045, phase: 0.2, color: "#8f5f3c" },
-          { baseY: 515, amplitude: 24, frequency: 0.0065, phase: 1.7, color: "#b57c4e" },
-          { baseY: 560, amplitude: 16, frequency: 0.0085, phase: 3.1, color: "#d09761" }
+          { baseY: 465, amplitude: 32, frequency: 0.0045, phase: 0.2, color: "#321f14" },
+          { baseY: 515, amplitude: 24, frequency: 0.0065, phase: 1.7, color: "#4a2f1d" },
+          { baseY: 560, amplitude: 16, frequency: 0.0085, phase: 3.1, color: "#68442a" }
         ],
         backgroundPillars: [
           { x: 170, y: 310, width: 38, height: 270 },
@@ -124,9 +124,9 @@
       sandstone: {
         skyVariant: "dusk",
         duneLayers: [
-          { baseY: 455, amplitude: 38, frequency: 0.005, phase: 1.1, color: "#784c35" },
-          { baseY: 505, amplitude: 28, frequency: 0.007, phase: 2.5, color: "#9e6644" },
-          { baseY: 562, amplitude: 18, frequency: 0.009, phase: 0.4, color: "#bd8154" }
+          { baseY: 455, amplitude: 38, frequency: 0.005, phase: 1.1, color: "#271812" },
+          { baseY: 505, amplitude: 28, frequency: 0.007, phase: 2.5, color: "#3d261b" },
+          { baseY: 562, amplitude: 18, frequency: 0.009, phase: 0.4, color: "#573926" }
         ],
         backgroundPillars: [
           { x: 140, y: 240, width: 40, height: 330 },

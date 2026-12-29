@@ -3,12 +3,46 @@
 
   const GM = (root.GlyphMetronome = root.GlyphMetronome || {});
 
+  function pseudoRand(seed) {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  function createStoneGrainPattern(ctx) {
+    const tile = document.createElement("canvas");
+    tile.width = 96;
+    tile.height = 96;
+    const tctx = tile.getContext("2d");
+
+    for (let i = 0; i < 420; i += 1) {
+      const rx = pseudoRand(i + 1.3) * 96;
+      const ry = pseudoRand(i + 9.7) * 96;
+      const sz = 1 + pseudoRand(i + 4.1) * 2;
+      const bright = pseudoRand(i + 2.9) > 0.5;
+      tctx.fillStyle = bright
+        ? `rgba(230, 200, 154, ${0.04 + pseudoRand(i) * 0.05})`
+        : `rgba(18, 10, 5, ${0.08 + pseudoRand(i + 5.5) * 0.08})`;
+      tctx.fillRect(rx, ry, sz, sz);
+    }
+
+    // Subtle horizontal sandstone sedimentary striations
+    for (let y = 8; y < 96; y += 16) {
+      tctx.fillStyle = "rgba(20, 11, 6, 0.08)";
+      tctx.fillRect(0, y, 96, 1.5);
+      tctx.fillStyle = "rgba(222, 190, 140, 0.04)";
+      tctx.fillRect(0, y + 1.5, 96, 1);
+    }
+
+    return ctx.createPattern(tile, "repeat");
+  }
+
   class Renderer {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.logicalWidth = GM.CONFIG.LOGICAL_WIDTH;
       this.logicalHeight = GM.CONFIG.LOGICAL_HEIGHT;
+      this.stonePattern = createStoneGrainPattern(this.ctx);
       this.resize();
     }
 
@@ -26,18 +60,33 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      this._drawSky(ctx, state, w, h);
+      // Background atmosphere & distant temple ruins
+      this._drawSkyAndEclipse(ctx, state, w, h);
+      this._drawGodRays(ctx, state, w, h);
+      this._drawDistantMonoliths(ctx, state, w, h);
       this._drawDunes(ctx, state, w, h);
       this._drawBackgroundPillars(ctx, state);
+      this._drawFloatingGlyphs(ctx, state);
+      this._drawFogBanks(ctx, state, "mid");
+      this._drawWindParticles(ctx, state, "back");
+
+      // Core playable geometry & temple mechanisms
       this._drawGroundBlocks(ctx, state);
       this._drawObelisks(ctx, state);
       this._drawTiltingBeams(ctx, state);
       this._drawMovingPlatforms(ctx, state);
       this._drawMetronomeNodes(ctx, state);
-      this._drawPendulumWeights(ctx, state);
+      this._drawPendulumMechanisms(ctx, state);
       this._drawCrystalPayload(ctx, state);
       this._drawPlayers(ctx, state);
-      this._drawWindParticles(ctx, state);
+
+      // Foreground atmosphere & cinematic lighting pass
+      this._drawFogBanks(ctx, state, "front");
+      this._drawWindParticles(ctx, state, "front");
+      this._drawCinematicLighting(ctx, state, w, h);
+      this._drawVignette(ctx, w, h);
+
+      // Crisp diegetic HUD elements on top of lighting
       this._drawTempoBar(ctx, state, w);
       this._drawPointerFeedback(ctx, state);
 
@@ -46,37 +95,161 @@
       }
     }
 
-    _drawSky(ctx, state, w, h) {
+    _drawSkyAndEclipse(ctx, state, w, h) {
       const isDusk = state.sandstone.skyVariant === "dusk";
+      const phase = state.sandstone.ambientHeatPhase;
       const grad = ctx.createLinearGradient(0, 0, 0, h);
+
       if (isDusk) {
-        grad.addColorStop(0, "#1f1520");
-        grad.addColorStop(0.45, "#783f35");
-        grad.addColorStop(1, "#e0a268");
+        grad.addColorStop(0, "#0a0709");
+        grad.addColorStop(0.32, "#241618");
+        grad.addColorStop(0.68, "#523125");
+        grad.addColorStop(1, "#8c5c39");
       } else {
-        grad.addColorStop(0, GM.CONFIG.COLORS.skyTop);
-        grad.addColorStop(0.48, GM.CONFIG.COLORS.skyMid);
-        grad.addColorStop(1, GM.CONFIG.COLORS.skyBottom);
+        grad.addColorStop(0, "#0d0705");
+        grad.addColorStop(0.34, "#2c1810");
+        grad.addColorStop(0.7, "#643c24");
+        grad.addColorStop(1, "#a67647");
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Desert sun disc + halo
-      const sunX = isDusk ? 290 : 960;
-      const sunY = isDusk ? 175 : 150;
-      const glow = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 190);
-      glow.addColorStop(0, "rgba(255, 240, 196, 0.7)");
-      glow.addColorStop(0.45, GM.CONFIG.COLORS.sunGlow);
-      glow.addColorStop(1, "rgba(255, 210, 130, 0)");
-      ctx.fillStyle = glow;
+      // Faint temple starlight / haze specks in upper sky
+      for (let i = 0; i < 34; i += 1) {
+        const sx = pseudoRand(i * 3.1) * w;
+        const sy = pseudoRand(i * 7.3) * 230;
+        const twinkle = 0.14 + 0.16 * Math.sin(phase * 1.4 + i);
+        ctx.fillStyle = `rgba(229, 194, 123, ${twinkle})`;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+
+      // Eclipsed sun / cursed moon disc
+      const sunX = isDusk ? 280 : 975;
+      const sunY = isDusk ? 168 : 148;
+      const breathe = 1 + Math.sin(phase * 0.8) * 0.04;
+
+      const outerGlow = ctx.createRadialGradient(sunX, sunY, 22, sunX, sunY, 250 * breathe);
+      outerGlow.addColorStop(0, isDusk ? "rgba(218, 179, 118, 0.36)" : "rgba(232, 174, 92, 0.42)");
+      outerGlow.addColorStop(0.35, isDusk ? "rgba(128, 86, 56, 0.16)" : "rgba(182, 108, 48, 0.19)");
+      outerGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = outerGlow;
       ctx.beginPath();
-      ctx.arc(sunX, sunY, 190, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, 250 * breathe, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = GM.CONFIG.COLORS.sunCore;
+      // Muted gold corona ring
+      ctx.strokeStyle = isDusk ? "rgba(220, 190, 134, 0.72)" : "rgba(235, 190, 110, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 46, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Dark eclipse core
+      const coreGrad = ctx.createRadialGradient(sunX - 10, sunY - 10, 6, sunX, sunY, 45);
+      coreGrad.addColorStop(0, "#2d1d14");
+      coreGrad.addColorStop(0.65, "#140c08");
+      coreGrad.addColorStop(1, "#0b0604");
+      ctx.fillStyle = coreGrad;
       ctx.beginPath();
       ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
       ctx.fill();
+
+      // Thin temple horizon mist glow
+      const horizon = ctx.createLinearGradient(0, h * 0.42, 0, h * 0.78);
+      horizon.addColorStop(0, "rgba(0,0,0,0)");
+      horizon.addColorStop(0.6, "rgba(196, 140, 82, 0.14)");
+      horizon.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = horizon;
+      ctx.fillRect(0, h * 0.42, w, h * 0.36);
+    }
+
+    _drawGodRays(ctx, state, w, h) {
+      const isDusk = state.sandstone.skyVariant === "dusk";
+      const phase = state.sandstone.ambientHeatPhase;
+      const anchorX = isDusk ? 280 : 975;
+      const slant = isDusk ? 1 : -1;
+
+      ctx.save();
+      const rays = [
+        { offset: -120, width: 110, alpha: 0.055 },
+        { offset: 40, width: 155, alpha: 0.068 },
+        { offset: 210, width: 95, alpha: 0.04 }
+      ];
+      for (let i = 0; i < rays.length; i += 1) {
+        const r = rays[i];
+        const flicker = 0.8 + Math.sin(phase * 0.7 + i * 2.1) * 0.2;
+        const grad = ctx.createLinearGradient(anchorX + r.offset, 0, anchorX + r.offset + slant * 280, h);
+        grad.addColorStop(0, `rgba(229, 186, 114, ${r.alpha * flicker})`);
+        grad.addColorStop(0.65, `rgba(182, 128, 72, ${r.alpha * 0.55 * flicker})`);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(anchorX + r.offset, 0);
+        ctx.lineTo(anchorX + r.offset + r.width, 0);
+        ctx.lineTo(anchorX + r.offset + r.width + slant * 310, h);
+        ctx.lineTo(anchorX + r.offset + slant * 180, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawDistantMonoliths(ctx, state, w) {
+      const isDusk = state.sandstone.skyVariant === "dusk";
+      const silhouettes = isDusk
+        ? [
+            { x: 40, y: 210, width: 88, height: 320, tilt: -8 },
+            { x: 220, y: 270, width: 64, height: 240, tilt: 6 },
+            { x: 520, y: 195, width: 112, height: 340, tilt: -4 },
+            { x: 760, y: 260, width: 72, height: 250, tilt: 9 },
+            { x: 1050, y: 185, width: 120, height: 360, tilt: -7 }
+          ]
+        : [
+            { x: 75, y: 225, width: 92, height: 320, tilt: -5 },
+            { x: 300, y: 280, width: 72, height: 250, tilt: 8 },
+            { x: 700, y: 245, width: 86, height: 280, tilt: -6 },
+            { x: 960, y: 295, width: 70, height: 220, tilt: 4 },
+            { x: 1130, y: 195, width: 105, height: 350, tilt: -9 }
+          ];
+
+      for (let i = 0; i < silhouettes.length; i += 1) {
+        const m = silhouettes[i];
+        ctx.fillStyle = "rgba(30, 18, 12, 0.62)";
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y + m.height);
+        ctx.lineTo(m.x + 12 + m.tilt, m.y + 18);
+        ctx.lineTo(m.x + m.width * 0.5 + m.tilt, m.y);
+        ctx.lineTo(m.x + m.width - 10 + m.tilt, m.y + 24);
+        ctx.lineTo(m.x + m.width, m.y + m.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eroded rim light facing the eclipse
+        const rimX = isDusk ? m.x + 12 + m.tilt : m.x + m.width - 10 + m.tilt;
+        ctx.strokeStyle = "rgba(214, 165, 96, 0.14)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rimX, m.y + 20);
+        ctx.lineTo(isDusk ? m.x : m.x + m.width, m.y + m.height * 0.65);
+        ctx.stroke();
+
+        // Faint etched vertical fissure glyph
+        const cx = m.x + m.width * 0.5 + m.tilt * 0.6;
+        ctx.strokeStyle = `rgba(82, 229, 212, ${0.06 + state.platformTempo.beatPulse * 0.08})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, m.y + 58);
+        ctx.lineTo(cx, m.y + 135);
+        ctx.stroke();
+      }
+
+      // Upper temple lintel shadow band framing the cavern/courtyard ceiling
+      const topShadow = ctx.createLinearGradient(0, 0, 0, 42);
+      topShadow.addColorStop(0, "rgba(10, 6, 4, 0.92)");
+      topShadow.addColorStop(1, "rgba(10, 6, 4, 0)");
+      ctx.fillStyle = topShadow;
+      ctx.fillRect(0, 0, w, 42);
     }
 
     _drawDunes(ctx, state, w, h) {
@@ -93,56 +266,152 @@
         ctx.lineTo(w, h);
         ctx.closePath();
         ctx.fill();
+
+        // Subtle sandstone crest highlight
+        ctx.strokeStyle = `rgba(218, 178, 124, ${0.08 + i * 0.04})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const y = layer.baseY + Math.sin(x * layer.frequency + layer.phase) * layer.amplitude;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
       }
     }
 
     _drawBackgroundPillars(ctx, state) {
       const pillars = state.sandstone.backgroundPillars;
+      const pulse = state.platformTempo.beatPulse;
+      const symbols = GM.CONFIG.GLYPH_SYMBOLS;
+
       for (let i = 0; i < pillars.length; i += 1) {
         const p = pillars[i];
-        ctx.fillStyle = "rgba(86, 54, 34, 0.42)";
+        const grad = ctx.createLinearGradient(p.x, 0, p.x + p.width, 0);
+        grad.addColorStop(0, "rgba(32, 20, 12, 0.85)");
+        grad.addColorStop(0.55, "rgba(58, 38, 23, 0.72)");
+        grad.addColorStop(1, "rgba(22, 13, 8, 0.88)");
+        ctx.fillStyle = grad;
         ctx.fillRect(p.x, p.y, p.width, p.height);
-        ctx.fillStyle = "rgba(227, 181, 125, 0.16)";
-        ctx.fillRect(p.x, p.y, 7, p.height);
+
+        // Weathered capital cap
+        ctx.fillStyle = "rgba(88, 61, 38, 0.65)";
+        ctx.fillRect(p.x - 6, p.y, p.width + 12, 14);
+        ctx.fillStyle = "rgba(214, 172, 114, 0.16)";
+        ctx.fillRect(p.x - 6, p.y, p.width + 12, 3);
+
+        // Faint carved glyphs running down the column
+        ctx.font = "14px Georgia, serif";
+        ctx.textAlign = "center";
+        for (let g = 0; g < 3; g += 1) {
+          const gy = p.y + 48 + g * 58;
+          const glow = 0.08 + pulse * 0.14;
+          ctx.fillStyle = `rgba(207, 160, 85, ${glow})`;
+          ctx.fillText(symbols[(i * 3 + g) % symbols.length], p.x + p.width / 2, gy);
+        }
       }
+    }
+
+    _drawFloatingGlyphs(ctx, state) {
+      const glyphs = state.sandstone.floatingGlyphs;
+      const pulse = state.platformTempo.beatPulse;
+      const phase = state.sandstone.ambientHeatPhase;
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        const flicker = 0.55 + 0.45 * Math.sin(phase * 1.6 + g.phase);
+        const alpha = (0.1 + pulse * 0.14) * flicker;
+        ctx.font = `${g.size}px Georgia, serif`;
+        ctx.fillStyle = g.tint === "teal"
+          ? `rgba(82, 229, 212, ${alpha})`
+          : `rgba(214, 172, 98, ${alpha * 1.1})`;
+        ctx.fillText(g.symbol, g.x, g.y);
+      }
+      ctx.restore();
     }
 
     _drawGroundBlocks(ctx, state) {
       const blocks = state.sandstone.groundBlocks;
       const colors = GM.CONFIG.COLORS;
+
       for (let i = 0; i < blocks.length; i += 1) {
         const b = blocks[i];
 
-        // Main sandstone body
-        ctx.fillStyle = colors.sandstone;
+        // Drop shadow under floating ledges for unmistakable depth separation
+        if (b.kind === "ledge") {
+          ctx.fillStyle = "rgba(8, 4, 2, 0.55)";
+          ctx.fillRect(b.x + 6, b.y + 10, b.width - 6, b.height + 6);
+        }
+
+        // Rich weathered sandstone gradient
+        const bodyGrad = ctx.createLinearGradient(0, b.y, 0, b.y + b.height);
+        bodyGrad.addColorStop(0, colors.sandstone);
+        bodyGrad.addColorStop(0.28, colors.sandstoneMid);
+        bodyGrad.addColorStop(1, colors.sandstoneDark);
+        ctx.fillStyle = bodyGrad;
         ctx.fillRect(b.x, b.y, b.width, b.height);
 
-        // Top sunlit cap
+        // Procedural sandstone noise texture overlay
+        if (this.stonePattern) {
+          ctx.save();
+          ctx.fillStyle = this.stonePattern;
+          ctx.fillRect(b.x, b.y, b.width, b.height);
+          ctx.restore();
+        }
+
+        // High-contrast beveled sandstone beige walkable top ledge
         ctx.fillStyle = colors.sandstoneLight;
-        ctx.fillRect(b.x, b.y, b.width, 8);
+        ctx.fillRect(b.x, b.y, b.width, 6);
+        ctx.fillStyle = colors.sandstoneBeige;
+        ctx.fillRect(b.x, b.y + 6, b.width, 4);
+        ctx.fillStyle = "rgba(24, 14, 8, 0.65)";
+        ctx.fillRect(b.x, b.y + 10, b.width, 4);
 
-        // Recessed shadow band
-        ctx.fillStyle = colors.sandstoneDark;
-        ctx.fillRect(b.x, b.y + 8, b.width, 4);
+        // Ashlar masonry joints (staggered courses)
+        ctx.strokeStyle = "rgba(26, 15, 8, 0.45)";
+        ctx.lineWidth = 1.25;
+        const rowH = 30;
+        const brickW = 54;
+        for (let row = 0, y = b.y + 14; y < b.y + b.height; row += 1, y += rowH) {
+          if (row > 0) {
+            ctx.beginPath();
+            ctx.moveTo(b.x, y);
+            ctx.lineTo(b.x + b.width, y);
+            ctx.stroke();
+          }
+          const offset = (row % 2) * (brickW / 2);
+          for (let x = b.x + offset + brickW; x < b.x + b.width; x += brickW) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, Math.min(y + rowH, b.y + b.height));
+            ctx.stroke();
+          }
+        }
 
-        // Subtle stone block seams
-        ctx.strokeStyle = "rgba(74, 46, 26, 0.35)";
-        ctx.lineWidth = 1;
-        const brickW = 48;
-        for (let x = b.x + brickW; x < b.x + b.width; x += brickW) {
+        // Subtle deterministic stone cracks & gold frieze dot on ledges
+        ctx.strokeStyle = "rgba(18, 10, 5, 0.55)";
+        ctx.lineWidth = 1.2;
+        const crackCount = Math.max(1, Math.floor(b.width / 150));
+        for (let c = 0; c < crackCount; c += 1) {
+          const cx = b.x + 28 + pseudoRand(i * 11 + c * 3.7) * Math.max(20, b.width - 56);
+          const cy = b.y + 12;
           ctx.beginPath();
-          ctx.moveTo(x, b.y + 12);
-          ctx.lineTo(x, b.y + b.height);
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx - 5, cy + 12);
+          ctx.lineTo(cx + 3, Math.min(cy + 24, b.y + b.height));
           ctx.stroke();
         }
-        for (let y = b.y + 38; y < b.y + b.height; y += 30) {
-          ctx.beginPath();
-          ctx.moveTo(b.x, y);
-          ctx.lineTo(b.x + b.width, y);
-          ctx.stroke();
+
+        // Muted gold trim line on floating ancient platforms
+        if (b.kind === "ledge") {
+          ctx.fillStyle = colors.goldMuted;
+          ctx.fillRect(b.x + 8, b.y + b.height - 5, b.width - 16, 2);
         }
 
-        // Border frame
+        // Crisp dark outline
         ctx.strokeStyle = colors.sandstoneShadow;
         ctx.lineWidth = 2;
         ctx.strokeRect(b.x + 1, b.y + 1, b.width - 2, b.height - 2);
@@ -152,60 +421,114 @@
     _drawObelisks(ctx, state) {
       const colors = GM.CONFIG.COLORS;
       const pulse = state.platformTempo.beatPulse;
+      const phase = state.sandstone.ambientHeatPhase;
+      const symbols = GM.CONFIG.GLYPH_SYMBOLS;
+
       for (let i = 0; i < state.obelisks.length; i += 1) {
         const o = state.obelisks[i];
         const centerX = o.x + o.width / 2;
 
-        // Tapered sandstone monolith
-        ctx.fillStyle = colors.obeliskBody;
+        // Grounded stepped plinth base
+        ctx.fillStyle = colors.sandstoneDark;
+        ctx.fillRect(o.x - 8, o.y + o.height - 12, o.width + 16, 12);
+        ctx.fillStyle = colors.sandstoneBeige;
+        ctx.fillRect(o.x - 8, o.y + o.height - 12, o.width + 16, 2);
+
+        // Goal obelisk tall spectral aura behind shaft
+        if (o.isGoal) {
+          const beamGrad = ctx.createLinearGradient(centerX, o.y - 120, centerX, o.y + o.height);
+          beamGrad.addColorStop(0, "rgba(82, 229, 212, 0)");
+          beamGrad.addColorStop(0.55, `rgba(82, 229, 212, ${0.12 + pulse * 0.1})`);
+          beamGrad.addColorStop(1, "rgba(82, 229, 212, 0.24)");
+          ctx.fillStyle = beamGrad;
+          ctx.fillRect(centerX - 38, o.y - 120, 76, o.height + 120);
+        }
+
+        // Tapered monolith body with dramatic side shading
+        const monoGrad = ctx.createLinearGradient(o.x, 0, o.x + o.width, 0);
+        monoGrad.addColorStop(0, "#7c5b3e");
+        monoGrad.addColorStop(0.45, colors.obeliskBody);
+        monoGrad.addColorStop(1, "#2a1b12");
+        ctx.fillStyle = monoGrad;
         ctx.beginPath();
-        ctx.moveTo(o.x, o.y + o.height);
-        ctx.lineTo(o.x + 6, o.y + 22);
+        ctx.moveTo(o.x, o.y + o.height - 12);
+        ctx.lineTo(o.x + 6, o.y + 24);
         ctx.lineTo(centerX, o.y);
-        ctx.lineTo(o.x + o.width - 6, o.y + 22);
-        ctx.lineTo(o.x + o.width, o.y + o.height);
+        ctx.lineTo(o.x + o.width - 6, o.y + 24);
+        ctx.lineTo(o.x + o.width, o.y + o.height - 12);
         ctx.closePath();
         ctx.fill();
+
+        // Weathered grain clipped to obelisk silhouette
+        if (this.stonePattern) {
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = this.stonePattern;
+          ctx.fillRect(o.x, o.y, o.width, o.height);
+          ctx.restore();
+        }
 
         ctx.strokeStyle = colors.sandstoneShadow;
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y + o.height - 12);
+        ctx.lineTo(o.x + 6, o.y + 24);
+        ctx.lineTo(centerX, o.y);
+        ctx.lineTo(o.x + o.width - 6, o.y + 24);
+        ctx.lineTo(o.x + o.width, o.y + o.height - 12);
+        ctx.closePath();
         ctx.stroke();
 
-        // Sunlit highlight edge
-        ctx.fillStyle = "rgba(231, 191, 132, 0.28)";
+        // Pyramidion muted-gold cap inlay
+        ctx.fillStyle = o.isGoal ? colors.goldBright : colors.obeliskTrim;
+        ctx.globalAlpha = o.isGoal ? 0.85 : 0.45;
         ctx.beginPath();
-        ctx.moveTo(o.x + 2, o.y + o.height);
-        ctx.lineTo(o.x + 8, o.y + 22);
-        ctx.lineTo(centerX, o.y + 2);
-        ctx.lineTo(centerX - 3, o.y + o.height);
+        ctx.moveTo(o.x + 8, o.y + 24);
+        ctx.lineTo(centerX, o.y + 3);
+        ctx.lineTo(o.x + o.width - 8, o.y + 24);
         ctx.closePath();
         ctx.fill();
+        ctx.globalAlpha = 1;
 
-        // Vertical glyph strip
+        // Animated carved rune channel running vertically
         ctx.strokeStyle = o.isGoal
-          ? `rgba(69, 216, 200, ${0.55 + pulse * 0.45})`
-          : colors.glyphDim;
-        ctx.lineWidth = o.isGoal ? 3 : 2;
+          ? `rgba(82, 229, 212, ${0.65 + pulse * 0.35})`
+          : `rgba(207, 160, 85, ${0.28 + pulse * 0.25})`;
+        ctx.lineWidth = o.isGoal ? 2.5 : 1.8;
         ctx.beginPath();
-        ctx.moveTo(centerX, o.y + 34);
+        ctx.moveTo(centerX, o.y + 30);
         ctx.lineTo(centerX, o.y + o.height - 22);
         ctx.stroke();
 
-        // Carved diamond emblem
-        ctx.fillStyle = o.isGoal || o.charged ? colors.glyphGlow : colors.obeliskTrim;
-        ctx.beginPath();
-        ctx.moveTo(centerX, o.y + 42);
-        ctx.lineTo(centerX + 8, o.y + 54);
-        ctx.lineTo(centerX, o.y + 66);
-        ctx.lineTo(centerX - 8, o.y + 54);
-        ctx.closePath();
-        ctx.fill();
+        // Flowing animated glyph runes along the shaft
+        ctx.font = "12px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const glyphCount = o.height > 125 ? 3 : 2;
+        for (let g = 0; g < glyphCount; g += 1) {
+          const gy = o.y + 48 + g * 28;
+          const wave = 0.45 + 0.55 * Math.sin(phase * 3 - g * 1.2 + i);
+          ctx.fillStyle = o.isGoal || o.charged
+            ? `rgba(184, 255, 246, ${0.45 + wave * 0.55})`
+            : `rgba(229, 194, 123, ${0.3 + wave * 0.5})`;
+          ctx.fillText(symbols[(i + g * 2) % symbols.length], centerX, gy);
+        }
 
+        // Goal beacon label & rotating diamond crown
         if (o.isGoal) {
-          ctx.fillStyle = "rgba(69, 216, 200, 0.85)";
-          ctx.font = "600 12px Segoe UI, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("GOAL", centerX, o.y - 10);
+          const floatY = o.y - 24 + Math.sin(phase * 2.5) * 4;
+          ctx.fillStyle = colors.glyphGlow;
+          ctx.beginPath();
+          ctx.moveTo(centerX, floatY - 9);
+          ctx.lineTo(centerX + 7, floatY);
+          ctx.lineTo(centerX, floatY + 9);
+          ctx.lineTo(centerX - 7, floatY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#b8fff6";
+          ctx.font = "700 11px Segoe UI, sans-serif";
+          ctx.fillText("GOAL", centerX, floatY - 18);
         }
       }
     }
@@ -215,100 +538,207 @@
       for (let i = 0; i < state.tiltingBeams.length; i += 1) {
         const beam = state.tiltingBeams[i];
 
-        // Fulcrum pedestal
+        // Grounded triangular stone fulcrum pedestal
         ctx.fillStyle = colors.sandstoneDark;
         ctx.beginPath();
         ctx.moveTo(beam.fulcrumX, beam.fulcrumY);
-        ctx.lineTo(beam.fulcrumX - 24, beam.fulcrumY + 42);
-        ctx.lineTo(beam.fulcrumX + 24, beam.fulcrumY + 42);
+        ctx.lineTo(beam.fulcrumX - 28, beam.fulcrumY + 42);
+        ctx.lineTo(beam.fulcrumX + 28, beam.fulcrumY + 42);
         ctx.closePath();
         ctx.fill();
+
+        // Fulcrum highlight facet
+        ctx.fillStyle = "rgba(201, 166, 121, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(beam.fulcrumX, beam.fulcrumY);
+        ctx.lineTo(beam.fulcrumX - 26, beam.fulcrumY + 42);
+        ctx.lineTo(beam.fulcrumX - 4, beam.fulcrumY + 42);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.strokeStyle = colors.sandstoneShadow;
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(beam.fulcrumX, beam.fulcrumY);
+        ctx.lineTo(beam.fulcrumX - 28, beam.fulcrumY + 42);
+        ctx.lineTo(beam.fulcrumX + 28, beam.fulcrumY + 42);
+        ctx.closePath();
         ctx.stroke();
 
-        // Pivoting beam plank
+        // Pivoting carved balance plank
         ctx.save();
         ctx.translate(beam.fulcrumX, beam.fulcrumY);
         ctx.rotate(beam.angle);
-        ctx.fillStyle = "#8a5c38";
+
+        const plankGrad = ctx.createLinearGradient(0, -beam.thickness / 2, 0, beam.thickness / 2);
+        plankGrad.addColorStop(0, "#a87e52");
+        plankGrad.addColorStop(0.55, "#6b492c");
+        plankGrad.addColorStop(1, "#3b2514");
+        ctx.fillStyle = plankGrad;
         ctx.fillRect(-beam.length / 2, -beam.thickness / 2, beam.length, beam.thickness);
+
+        // High-visibility sandstone top strip
         ctx.fillStyle = colors.sandstoneLight;
-        ctx.fillRect(-beam.length / 2, -beam.thickness / 2, beam.length, 4);
+        ctx.fillRect(-beam.length / 2, -beam.thickness / 2, beam.length, 3.5);
+
+        // Brass end-caps with rivets
+        ctx.fillStyle = colors.goldMuted;
+        ctx.fillRect(-beam.length / 2, -beam.thickness / 2, 12, beam.thickness);
+        ctx.fillRect(beam.length / 2 - 12, -beam.thickness / 2, 12, beam.thickness);
+
+        // Subtle etched glyph dots along beam
+        ctx.fillStyle = `rgba(82, 229, 212, ${0.4 + state.platformTempo.beatPulse * 0.45})`;
+        ctx.fillRect(-beam.length * 0.28, -2, 10, 4);
+        ctx.fillRect(beam.length * 0.28 - 10, -2, 10, 4);
+
         ctx.strokeStyle = colors.sandstoneShadow;
         ctx.lineWidth = 2;
         ctx.strokeRect(-beam.length / 2, -beam.thickness / 2, beam.length, beam.thickness);
         ctx.restore();
 
-        // Center bronze pivot pin
-        ctx.fillStyle = colors.pendulumAccent;
+        // Bronze pivot seal
+        ctx.fillStyle = colors.pendulumMetal;
         ctx.beginPath();
-        ctx.arc(beam.fulcrumX, beam.fulcrumY, 7, 0, Math.PI * 2);
+        ctx.arc(beam.fulcrumX, beam.fulcrumY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = colors.goldBright;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = colors.goldBright;
+        ctx.beginPath();
+        ctx.arc(beam.fulcrumX, beam.fulcrumY, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
     _drawMovingPlatforms(ctx, state) {
       const colors = GM.CONFIG.COLORS;
+      const pulse = state.platformTempo.beatPulse;
+
       for (let i = 0; i < state.movingPlatforms.length; i += 1) {
         const mp = state.movingPlatforms[i];
+        const railY = mp.startY + mp.height / 2;
 
-        // Travel guide rail
-        ctx.strokeStyle = "rgba(69, 216, 200, 0.25)";
-        ctx.setLineDash([6, 6]);
+        // Etched rune guide rail
+        ctx.strokeStyle = "rgba(82, 229, 212, 0.28)";
+        ctx.setLineDash([7, 7]);
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(mp.startX + mp.width / 2, mp.startY + mp.height / 2);
-        ctx.lineTo(mp.endX + mp.width / 2, mp.endY + mp.height / 2);
+        ctx.moveTo(mp.startX + 12, railY);
+        ctx.lineTo(mp.endX + mp.width - 12, railY);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Platform body
-        ctx.fillStyle = "#5c4a3d";
+        // Bronze rail end-anchors
+        ctx.fillStyle = colors.goldDark;
+        ctx.fillRect(mp.startX + 8, railY - 5, 5, 10);
+        ctx.fillRect(mp.endX + mp.width - 13, railY - 5, 5, 10);
+
+        // Spectral levitation underglow
+        const under = ctx.createRadialGradient(
+          mp.x + mp.width / 2,
+          mp.y + mp.height + 2,
+          4,
+          mp.x + mp.width / 2,
+          mp.y + mp.height + 6,
+          mp.width * 0.55
+        );
+        under.addColorStop(0, `rgba(82, 229, 212, ${0.28 + pulse * 0.2})`);
+        under.addColorStop(1, "rgba(82, 229, 212, 0)");
+        ctx.fillStyle = under;
+        ctx.fillRect(mp.x - 10, mp.y + mp.height - 2, mp.width + 20, 26);
+
+        // Ancient relic slab body
+        const grad = ctx.createLinearGradient(0, mp.y, 0, mp.y + mp.height);
+        grad.addColorStop(0, "#7c6047");
+        grad.addColorStop(1, "#2f2218");
+        ctx.fillStyle = grad;
         ctx.fillRect(mp.x, mp.y, mp.width, mp.height);
+
+        // High-contrast beige landing deck
         ctx.fillStyle = colors.sandstoneLight;
         ctx.fillRect(mp.x, mp.y, mp.width, 5);
-        ctx.strokeStyle = colors.glyphGlow;
-        ctx.lineWidth = 2;
+
+        // Gold corner brackets
+        ctx.fillStyle = colors.goldMuted;
+        ctx.fillRect(mp.x, mp.y + 5, 8, mp.height - 5);
+        ctx.fillRect(mp.x + mp.width - 8, mp.y + 5, 8, mp.height - 5);
+
+        // Glowing cyan outline + tempo core gem
+        ctx.strokeStyle = `rgba(82, 229, 212, ${0.58 + pulse * 0.35})`;
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(mp.x, mp.y, mp.width, mp.height);
 
-        // Tempo indicator dot
-        const alpha = 0.4 + state.platformTempo.beatPulse * 0.6;
-        ctx.fillStyle = `rgba(69, 216, 200, ${alpha})`;
+        ctx.fillStyle = `rgba(184, 255, 246, ${0.5 + pulse * 0.5})`;
         ctx.beginPath();
-        ctx.arc(mp.x + mp.width / 2, mp.y + mp.height / 2 + 2, 4, 0, Math.PI * 2);
+        ctx.moveTo(mp.x + mp.width / 2, mp.y + mp.height / 2 - 4);
+        ctx.lineTo(mp.x + mp.width / 2 + 6, mp.y + mp.height / 2 + 2);
+        ctx.lineTo(mp.x + mp.width / 2, mp.y + mp.height / 2 + 7);
+        ctx.lineTo(mp.x + mp.width / 2 - 6, mp.y + mp.height / 2 + 2);
+        ctx.closePath();
         ctx.fill();
       }
     }
 
     _drawMetronomeNodes(ctx, state) {
       const colors = GM.CONFIG.COLORS;
+      const phase = state.sandstone.ambientHeatPhase;
+
       for (let i = 0; i < state.metronomeNodes.length; i += 1) {
         const node = state.metronomeNodes[i];
         const isHovered = state.pointer.hoveredNodeId === node.id;
-        const ringRadius = node.radius + 6 + node.pulse * 12;
+        const ringRadius = node.radius + 7 + node.pulse * 12;
+
+        // Soft ambient radial glow
+        const halo = ctx.createRadialGradient(node.x, node.y, 4, node.x, node.y, ringRadius + 18);
+        halo.addColorStop(
+          0,
+          node.synced
+            ? "rgba(82, 229, 212, 0.35)"
+            : `rgba(207, 160, 85, ${0.14 + node.pulse * 0.16})`
+        );
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, ringRadius + 18, 0, Math.PI * 2);
+        ctx.fill();
 
         // Outer beat pulse ring
         ctx.strokeStyle = node.synced
-          ? "rgba(69, 216, 200, 0.8)"
-          : `rgba(228, 169, 87, ${0.28 + node.pulse * 0.6})`;
-        ctx.lineWidth = node.synced ? 3 : 2;
+          ? "rgba(82, 229, 212, 0.85)"
+          : `rgba(214, 169, 92, ${0.32 + node.pulse * 0.55})`;
+        ctx.lineWidth = node.synced ? 2.5 : 1.8;
         ctx.beginPath();
         ctx.arc(node.x, node.y, ringRadius, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Core disc
-        ctx.fillStyle = node.synced ? "#225e59" : "#3a291f";
+        // Rotating notched astrolabe ring
+        ctx.save();
+        ctx.translate(node.x, node.y);
+        ctx.rotate(phase * (node.synced ? 0.9 : -0.45) + i);
+        ctx.strokeStyle = node.synced ? colors.glyphGlow : colors.goldMuted;
+        ctx.lineWidth = 1.6;
+        for (let t = 0; t < 4; t += 1) {
+          const a = (t * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (node.radius + 2), Math.sin(a) * (node.radius + 2));
+          ctx.lineTo(Math.cos(a) * (node.radius + 7), Math.sin(a) * (node.radius + 7));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Dark carved stone dial core
+        ctx.fillStyle = node.synced ? "#143d39" : "#22160f";
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = isHovered ? colors.glyphGlow : colors.pendulumAccent;
+        ctx.strokeStyle = isHovered ? colors.glyphGlow : colors.goldBright;
         ctx.lineWidth = isHovered ? 3 : 2;
         ctx.stroke();
 
-        // Inner glyph diamond
-        ctx.fillStyle = node.synced ? colors.glyphGlow : colors.sandstoneLight;
+        // Inner rune sigil diamond
+        ctx.fillStyle = node.synced ? "#b8fff6" : colors.sandstoneLight;
         ctx.beginPath();
         ctx.moveTo(node.x, node.y - 8);
         ctx.lineTo(node.x + 8, node.y);
@@ -319,46 +749,117 @@
       }
     }
 
-    _drawPendulumWeights(ctx, state) {
+    _drawPendulumMechanisms(ctx, state) {
       const colors = GM.CONFIG.COLORS;
+
       for (let i = 0; i < state.pendulumWeights.length; i += 1) {
         const pw = state.pendulumWeights[i];
 
-        // Vertical ceiling suspension mount so pivot is anchored to the temple frame
-        ctx.strokeStyle = "rgba(63, 50, 41, 0.72)";
-        ctx.lineWidth = 3;
+        // Faint swing-arc telegraph for clear hazard readability
+        ctx.strokeStyle = "rgba(207, 160, 85, 0.14)";
+        ctx.setLineDash([4, 8]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(
+          pw.pivotX,
+          pw.pivotY,
+          pw.armLength,
+          Math.PI / 2 - pw.maxAngle,
+          Math.PI / 2 + pw.maxAngle
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Vertical ceiling suspension mount anchored to temple frame
+        ctx.strokeStyle = "#362820";
+        ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(pw.pivotX, 0);
         ctx.lineTo(pw.pivotX, pw.pivotY);
         ctx.stroke();
+        ctx.strokeStyle = "rgba(207, 160, 85, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pw.pivotX - 1.5, 0);
+        ctx.lineTo(pw.pivotX - 1.5, pw.pivotY);
+        ctx.stroke();
 
-        // Arm / chain
-        ctx.strokeStyle = colors.pendulumMetal;
-        ctx.lineWidth = 4;
+        // Top iron housing bracket
+        ctx.fillStyle = colors.pendulumMetal;
+        ctx.fillRect(pw.pivotX - 18, 0, 36, 10);
+        ctx.fillStyle = colors.goldDark;
+        ctx.fillRect(pw.pivotX - 14, 10, 28, 3);
+
+        // Rotating bronze cogwheel behind pivot
+        ctx.save();
+        ctx.translate(pw.pivotX, pw.pivotY);
+        ctx.rotate(pw.angle * 1.8);
+        ctx.fillStyle = colors.pendulumIron;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = colors.goldMuted;
+        ctx.lineWidth = 2;
+        for (let t = 0; t < 8; t += 1) {
+          const a = (t * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12);
+          ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Forged pendulum arm with riveted center rod
+        ctx.strokeStyle = "#1d1612";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(pw.pivotX, pw.pivotY);
+        ctx.lineTo(pw.bobX, pw.bobY);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(200, 155, 84, 0.5)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(pw.pivotX, pw.pivotY);
         ctx.lineTo(pw.bobX, pw.bobY);
         ctx.stroke();
 
-        // Pivot anchor
-        ctx.fillStyle = colors.pendulumAccent;
+        // Pivot cap
+        ctx.fillStyle = colors.goldBright;
         ctx.beginPath();
-        ctx.arc(pw.pivotX, pw.pivotY, 8, 0, Math.PI * 2);
+        ctx.arc(pw.pivotX, pw.pivotY, 6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Heavy bob weight
-        ctx.fillStyle = colors.pendulumMetal;
+        // Heavy carved pendulum weight bob
+        const bobGrad = ctx.createRadialGradient(
+          pw.bobX - 6,
+          pw.bobY - 6,
+          4,
+          pw.bobX,
+          pw.bobY,
+          pw.bobRadius
+        );
+        bobGrad.addColorStop(0, "#5a4638");
+        bobGrad.addColorStop(0.65, "#261d18");
+        bobGrad.addColorStop(1, "#120c08");
+        ctx.fillStyle = bobGrad;
         ctx.beginPath();
         ctx.arc(pw.bobX, pw.bobY, pw.bobRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = colors.pendulumAccent;
+        ctx.strokeStyle = colors.goldMuted;
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        ctx.fillStyle = colors.pendulumAccent;
+        // Inner concentric warning ring & glowing ember eye
+        ctx.strokeStyle = "rgba(201, 91, 60, 0.72)";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(pw.bobX, pw.bobY, 6, 0, Math.PI * 2);
+        ctx.arc(pw.bobX, pw.bobY, pw.bobRadius * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = colors.danger;
+        ctx.beginPath();
+        ctx.arc(pw.bobX, pw.bobY, 5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -366,109 +867,253 @@
     _drawCrystalPayload(ctx, state) {
       const c = state.crystalPayload;
       const colors = GM.CONFIG.COLORS;
-      const bobOffset = Math.sin(c.bobPhase) * 4;
+      const phase = state.sandstone.ambientHeatPhase;
+      const bobOffset = Math.sin(c.bobPhase) * 5;
       const cx = c.x;
       const cy = c.y + bobOffset;
 
-      // Soft aura
-      const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.radius * 2.1);
-      aura.addColorStop(0, "rgba(69, 216, 200, 0.45)");
-      aura.addColorStop(1, "rgba(69, 216, 200, 0)");
-      ctx.fillStyle = aura;
+      // Ground light reflection pool beneath floating crystal
+      const pool = ctx.createRadialGradient(cx, c.y + 30, 3, cx, c.y + 30, 48);
+      pool.addColorStop(0, "rgba(82, 229, 212, 0.34)");
+      pool.addColorStop(1, "rgba(82, 229, 212, 0)");
+      ctx.fillStyle = pool;
       ctx.beginPath();
-      ctx.arc(cx, cy, c.radius * 2.1, 0, Math.PI * 2);
+      ctx.ellipse(cx, c.y + 30, 48, 12, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Faceted diamond crystal
+      // Luminous outer aura
+      const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.radius * 2.8);
+      aura.addColorStop(0, "rgba(184, 255, 246, 0.65)");
+      aura.addColorStop(0.45, "rgba(82, 229, 212, 0.25)");
+      aura.addColorStop(1, "rgba(82, 229, 212, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, c.radius * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting rune shards
+      for (let i = 0; i < 3; i += 1) {
+        const angle = phase * 2.1 + (i * Math.PI * 2) / 3;
+        const sx = cx + Math.cos(angle) * (c.radius + 11);
+        const sy = cy + Math.sin(angle) * 8;
+        ctx.fillStyle = "#b8fff6";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Faceted crystal body (dark edge + bright core for maximum clarity)
       ctx.fillStyle = colors.crystalEdge;
       ctx.beginPath();
+      ctx.moveTo(cx, cy - c.radius - 2);
+      ctx.lineTo(cx + c.radius * 0.82, cy);
+      ctx.lineTo(cx, cy + c.radius + 2);
+      ctx.lineTo(cx - c.radius * 0.82, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = colors.crystalMid;
+      ctx.beginPath();
       ctx.moveTo(cx, cy - c.radius);
-      ctx.lineTo(cx + c.radius * 0.78, cy);
+      ctx.lineTo(cx + c.radius * 0.2, cy);
       ctx.lineTo(cx, cy + c.radius);
-      ctx.lineTo(cx - c.radius * 0.78, cy);
+      ctx.lineTo(cx - c.radius * 0.72, cy);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = colors.crystalCore;
       ctx.beginPath();
-      ctx.moveTo(cx, cy - c.radius * 0.65);
-      ctx.lineTo(cx + c.radius * 0.34, cy - c.radius * 0.05);
-      ctx.lineTo(cx, cy + c.radius * 0.55);
-      ctx.lineTo(cx - c.radius * 0.34, cy - c.radius * 0.05);
+      ctx.moveTo(cx - 2, cy - c.radius * 0.7);
+      ctx.lineTo(cx + 4, cy - c.radius * 0.08);
+      ctx.lineTo(cx - 2, cy + c.radius * 0.55);
+      ctx.lineTo(cx - 7, cy - c.radius * 0.08);
       ctx.closePath();
       ctx.fill();
+
+      ctx.strokeStyle = "#d9fffb";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - c.radius - 2);
+      ctx.lineTo(cx + c.radius * 0.82, cy);
+      ctx.lineTo(cx, cy + c.radius + 2);
+      ctx.lineTo(cx - c.radius * 0.82, cy);
+      ctx.closePath();
+      ctx.stroke();
     }
 
     _drawPlayers(ctx, state) {
       const colors = GM.CONFIG.COLORS;
+      const phase = state.sandstone.ambientHeatPhase;
+
       for (let i = 0; i < state.players.length; i += 1) {
         const p = state.players[i];
         const centerX = p.x + p.width / 2;
 
-        // Ground shadow
-        ctx.fillStyle = "rgba(30, 18, 10, 0.35)";
+        // Subtle rim aura so player never melts into dark temple corners
+        const rim = ctx.createRadialGradient(centerX, p.y + 22, 4, centerX, p.y + 26, 38);
+        rim.addColorStop(0, "rgba(229, 194, 123, 0.22)");
+        rim.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rim;
         ctx.beginPath();
-        ctx.ellipse(centerX, p.y + p.height + 2, p.width * 0.55, 5, 0, 0, Math.PI * 2);
+        ctx.arc(centerX, p.y + 26, 38, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cloak body
-        ctx.fillStyle = colors.playerCloak;
-        ctx.fillRect(p.x + 3, p.y + 18, p.width - 6, p.height - 18);
+        // Ground shadow
+        ctx.fillStyle = "rgba(8, 4, 2, 0.55)";
+        ctx.beginPath();
+        ctx.ellipse(centerX, p.y + p.height + 2, p.width * 0.62, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Hood / head
-        ctx.fillStyle = "#223840";
+        // Tattered cloak body
+        ctx.fillStyle = colors.playerCloak;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 4, p.y + 20);
+        ctx.lineTo(p.x + p.width - 4, p.y + 20);
+        ctx.lineTo(p.x + p.width, p.y + p.height);
+        ctx.lineTo(p.x + p.width - 8, p.y + p.height - 4);
+        ctx.lineTo(centerX, p.y + p.height);
+        ctx.lineTo(p.x + 8, p.y + p.height - 5);
+        ctx.lineTo(p.x, p.y + p.height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle side highlight for crisp silhouette
+        ctx.fillStyle = colors.playerCloakLight;
+        ctx.fillRect(p.x + 6, p.y + 22, 6, p.height - 28);
+
+        // Hooded head
+        ctx.fillStyle = "#16242b";
         ctx.beginPath();
         ctx.arc(centerX, p.y + 14, 12, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = "rgba(229, 194, 123, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
 
-        // Glowing glyph visor
+        // Eerie glowing visor eyes
         ctx.fillStyle = colors.glyphGlow;
-        ctx.fillRect(centerX + (p.facing > 0 ? 2 : -8), p.y + 11, 6, 4);
+        ctx.fillRect(centerX + (p.facing > 0 ? 2 : -8), p.y + 11, 6, 3.5);
 
-        // Flowing scarf accent
+        // Muted gold desert mantle & flowing scarf
         ctx.fillStyle = colors.playerScarf;
-        ctx.fillRect(p.x + 2, p.y + 21, p.width - 4, 6);
+        ctx.fillRect(p.x + 2, p.y + 20, p.width - 4, 6);
         const scarfDir = -p.facing;
+        const flutter = Math.sin(phase * 5.2) * 3.5;
         ctx.beginPath();
-        ctx.moveTo(centerX + scarfDir * 10, p.y + 23);
-        ctx.lineTo(centerX + scarfDir * 24, p.y + 28 + Math.sin(state.sandstone.ambientHeatPhase * 4) * 3);
+        ctx.moveTo(centerX + scarfDir * 10, p.y + 22);
+        ctx.lineTo(centerX + scarfDir * 28, p.y + 28 + flutter);
         ctx.lineTo(centerX + scarfDir * 12, p.y + 30);
         ctx.closePath();
         ctx.fill();
       }
     }
 
-    _drawWindParticles(ctx, state) {
+    _drawFogBanks(ctx, state, targetLayer) {
+      const banks = state.sandstone.fogBanks;
+      for (let i = 0; i < banks.length; i += 1) {
+        const f = banks[i];
+        if (f.layer !== targetLayer) continue;
+
+        const cx = f.x + f.width / 2;
+        const cy = f.y + f.height / 2;
+        const grad = ctx.createRadialGradient(cx, cy, f.height * 0.1, cx, cy, f.width * 0.52);
+        grad.addColorStop(
+          0,
+          targetLayer === "front"
+            ? `rgba(196, 152, 102, ${f.alpha})`
+            : `rgba(148, 108, 72, ${f.alpha})`
+        );
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(f.x, f.y, f.width, f.height);
+      }
+    }
+
+    _drawWindParticles(ctx, state, depth) {
       const particles = state.desertWinds.particles;
-      const stretch = 1 + Math.abs(state.desertWinds.currentStrength) * 0.08;
+      const stretch = 1 + Math.abs(state.desertWinds.currentStrength) * 0.09;
       ctx.fillStyle = GM.CONFIG.COLORS.windParticle;
+
       for (let i = 0; i < particles.length; i += 1) {
         const pt = particles[i];
-        ctx.globalAlpha = pt.alpha;
-        ctx.fillRect(pt.x, pt.y, pt.size * stretch, pt.size * 0.65);
+        if (pt.depth !== depth) continue;
+        ctx.globalAlpha = depth === "front" ? pt.alpha * 1.1 : pt.alpha * 0.65;
+        ctx.fillRect(pt.x, pt.y, pt.size * stretch, pt.size * 0.55);
       }
       ctx.globalAlpha = 1;
     }
 
+    _drawCinematicLighting(ctx, state, w, h) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      // Soft crystal bounce light
+      const c = state.crystalPayload;
+      const cGlow = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, 92);
+      cGlow.addColorStop(0, "rgba(82, 229, 212, 0.12)");
+      cGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = cGlow;
+      ctx.fillRect(c.x - 92, c.y - 92, 184, 184);
+
+      // Subtle goal obelisk glow
+      for (let i = 0; i < state.obelisks.length; i += 1) {
+        const o = state.obelisks[i];
+        if (!o.isGoal) continue;
+        const gx = o.x + o.width / 2;
+        const gy = o.y + 40;
+        const gGlow = ctx.createRadialGradient(gx, gy, 8, gx, gy, 130);
+        gGlow.addColorStop(0, "rgba(82, 229, 212, 0.14)");
+        gGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = gGlow;
+        ctx.fillRect(gx - 130, gy - 130, 260, 260);
+      }
+
+      // Faint warm bottom haze lift to preserve chasm contrast
+      const lift = ctx.createLinearGradient(0, h - 180, 0, h);
+      lift.addColorStop(0, "rgba(0, 0, 0, 0)");
+      lift.addColorStop(1, "rgba(110, 72, 38, 0.06)");
+      ctx.fillStyle = lift;
+      ctx.fillRect(0, h - 180, w, 180);
+
+      ctx.restore();
+    }
+
+    _drawVignette(ctx, w, h) {
+      const vig = ctx.createRadialGradient(
+        w / 2,
+        h * 0.48,
+        w * 0.28,
+        w / 2,
+        h / 2,
+        w * 0.68
+      );
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(0.7, "rgba(12, 7, 4, 0.22)");
+      vig.addColorStop(1, "rgba(6, 3, 2, 0.62)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     _drawTempoBar(ctx, state, w) {
-      const barW = 240;
+      const barW = 244;
       const barH = 8;
       const x = (w - barW) / 2;
-      const y = 22;
+      const y = 20;
 
-      ctx.fillStyle = "rgba(28, 19, 13, 0.72)";
-      ctx.fillRect(x - 4, y - 4, barW + 8, barH + 8);
+      ctx.fillStyle = "rgba(14, 9, 6, 0.85)";
+      ctx.fillRect(x - 5, y - 5, barW + 10, barH + 10);
+      ctx.strokeStyle = "rgba(182, 136, 66, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 5, y - 5, barW + 10, barH + 10);
 
-      // Center beat window highlight
       const winW = barW * state.platformTempo.windowHalfWidth * 2;
-      ctx.fillStyle = "rgba(69, 216, 200, 0.25)";
+      ctx.fillStyle = "rgba(82, 229, 212, 0.28)";
       ctx.fillRect(x + (barW - winW) / 2, y, winW, barH);
 
-      // Moving beat needle
       const needleX = x + state.platformTempo.beatPhase * barW;
       ctx.fillStyle = state.platformTempo.inBeatWindow
         ? GM.CONFIG.COLORS.glyphGlow
-        : GM.CONFIG.COLORS.pendulumAccent;
+        : GM.CONFIG.COLORS.goldBright;
       ctx.fillRect(needleX - 3, y - 3, 6, barH + 6);
     }
 
@@ -477,7 +1122,7 @@
         return;
       }
       const p = state.pointer.clickPulse;
-      ctx.strokeStyle = `rgba(69, 216, 200, ${p})`;
+      ctx.strokeStyle = `rgba(82, 229, 212, ${p})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(state.pointer.lastClickX, state.pointer.lastClickY, 8 + (1 - p) * 26, 0, Math.PI * 2);
@@ -486,17 +1131,15 @@
 
     _drawDebugOverlay(ctx, state) {
       ctx.save();
-      ctx.strokeStyle = "rgba(69, 216, 200, 0.9)";
+      ctx.strokeStyle = "rgba(82, 229, 212, 0.9)";
       ctx.lineWidth = 1.5;
 
-      // Player bounding box
       for (let i = 0; i < state.players.length; i += 1) {
         const p = state.players[i];
         ctx.strokeRect(p.x, p.y, p.width, p.height);
       }
 
-      // Pendulum bob hit circle
-      ctx.strokeStyle = "rgba(216, 110, 75, 0.9)";
+      ctx.strokeStyle = "rgba(201, 91, 60, 0.9)";
       for (let i = 0; i < state.pendulumWeights.length; i += 1) {
         const pw = state.pendulumWeights[i];
         ctx.beginPath();
@@ -504,13 +1147,12 @@
         ctx.stroke();
       }
 
-      // Diagnostic box
-      ctx.fillStyle = "rgba(20, 14, 10, 0.82)";
+      ctx.fillStyle = "rgba(14, 9, 6, 0.88)";
       ctx.fillRect(14, 14, 290, 96);
-      ctx.strokeStyle = "rgba(228, 169, 87, 0.7)";
+      ctx.strokeStyle = "rgba(207, 160, 85, 0.7)";
       ctx.strokeRect(14, 14, 290, 96);
 
-      ctx.fillStyle = "#f6e7cf";
+      ctx.fillStyle = "#e9d7bc";
       ctx.font = "12px monospace";
       ctx.textAlign = "left";
       ctx.fillText(`FPS: ${state.debug.fps}  dt: ${state.debug.lastDt.toFixed(3)}s`, 24, 34);

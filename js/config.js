@@ -25,31 +25,68 @@
       WON: "won",
       LOST: "lost"
     },
+    GLYPH_SYMBOLS: ["◈", "⌖", "⌬", "⟁", "⧖", "☩", "ᛟ", "ᛉ", "ᚦ", "☉"],
     COLORS: {
-      skyTop: "#2f1e1a",
-      skyMid: "#8f4e32",
-      skyBottom: "#e6b472",
-      sunCore: "#fff0c4",
-      sunGlow: "rgba(255, 210, 130, 0.25)",
-      duneFar: "#8f5f3c",
-      duneMid: "#b57c4e",
-      duneNear: "#d09761",
-      sandstone: "#c9925c",
-      sandstoneLight: "#e3b57d",
-      sandstoneDark: "#6e4628",
-      sandstoneShadow: "#4a2e1a",
-      obeliskBody: "#9d6c45",
-      obeliskTrim: "#e7bf84",
-      glyphGlow: "#45d8c8",
-      glyphDim: "#2d5f5b",
-      pendulumMetal: "#3f3229",
-      pendulumAccent: "#e4a957",
-      crystalCore: "#98fff3",
-      crystalEdge: "#21b8a8",
-      playerCloak: "#324f5a",
-      playerScarf: "#e4a957",
-      windParticle: "rgba(247, 224, 181, 0.55)",
-      danger: "#d86e4b"
+      // Deep ancient temple shadows
+      obsidian: "#0d0805",
+      deepShadow: "#170e09",
+      umberDark: "#24170f",
+      umberMid: "#362317",
+
+      // Sky gradients (dawn = eclipsed ember, dusk = cursed twilight)
+      skyTop: "#0e0806",
+      skyMid: "#3d2215",
+      skyBottom: "#9d6e43",
+      sunCore: "#1c120d",
+      sunCorona: "#e6b86a",
+      sunGlow: "rgba(214, 155, 76, 0.24)",
+
+      // Dunes & distant monoliths
+      duneFar: "#382418",
+      duneMid: "#523522",
+      duneNear: "#6e492e",
+      monolithFar: "#24170f",
+      monolithMid: "#301f14",
+
+      // Weathered sandstone beige & dark brown masonry
+      sandstone: "#9a744f",
+      sandstoneBeige: "#c9a679",
+      sandstoneLight: "#dfc298",
+      sandstoneMid: "#7b5839",
+      sandstoneDark: "#49311e",
+      sandstoneShadow: "#1f130b",
+
+      // Obelisks & muted antique gold
+      obeliskBody: "#5f442d",
+      obeliskEdge: "#8d6b4a",
+      obeliskTrim: "#c89b54",
+      goldMuted: "#b68842",
+      goldBright: "#e5c27b",
+      goldDark: "#6a4c21",
+
+      // Spectral cyan glyph & crystal lighting
+      glyphGlow: "#52e5d4",
+      glyphSoft: "rgba(82, 229, 212, 0.35)",
+      glyphDim: "#2d5c58",
+      crystalCore: "#c7fff8",
+      crystalMid: "#4de0ce",
+      crystalEdge: "#178e83",
+
+      // Pendulum & ancient bronze mechanisms
+      pendulumMetal: "#261f1b",
+      pendulumIron: "#42352e",
+      pendulumAccent: "#c89b54",
+
+      // Player silhouette & rim accents
+      playerCloak: "#1e2e36",
+      playerCloakLight: "#334d59",
+      playerScarf: "#cf9b4d",
+
+      // Atmosphere & danger
+      windParticle: "rgba(222, 192, 146, 0.55)",
+      fogWarm: "rgba(182, 134, 86, 0.14)",
+      fogCool: "rgba(92, 128, 124, 0.08)",
+      danger: "#c95b3c"
     }
   };
 })(window);

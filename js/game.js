@@ -189,6 +189,7 @@
       this._updateDesertWinds(dt);
       this.state.sandstone.ambientHeatPhase += dt;
       this.state.crystalPayload.bobPhase += dt * 2.6;
+      this._updateAmbientAtmosphere(dt);
 
       if (this.state.status !== PLAYING) {
         return;
@@ -330,6 +331,30 @@
           pt.x = w + 16;
           pt.y = Math.random() * h;
         }
+      }
+    }
+
+    _updateAmbientAtmosphere(dt) {
+      const w = GM.CONFIG.LOGICAL_WIDTH;
+      const windDir = this.state.desertWinds.direction;
+      const windScale = 0.65 + Math.abs(this.state.desertWinds.currentStrength) * 0.025;
+      const phase = this.state.sandstone.ambientHeatPhase;
+
+      const fogBanks = this.state.sandstone.fogBanks;
+      for (let i = 0; i < fogBanks.length; i += 1) {
+        const fog = fogBanks[i];
+        fog.x += windDir * fog.speed * windScale * dt;
+        if (fog.x > w + 120) {
+          fog.x = -fog.width - 80;
+        } else if (fog.x + fog.width < -120) {
+          fog.x = w + 80;
+        }
+      }
+
+      const glyphs = this.state.sandstone.floatingGlyphs;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        g.y = g.baseY + Math.sin(phase * g.driftSpeed + g.phase) * 10;
       }
     }
 

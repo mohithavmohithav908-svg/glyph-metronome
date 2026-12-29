@@ -9,12 +9,40 @@
       particles.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        size: 1.5 + Math.random() * 2.5,
-        speedScale: 0.65 + Math.random() * 0.9,
-        alpha: 0.2 + Math.random() * 0.45
+        size: 1.4 + Math.random() * 2.8,
+        speedScale: 0.55 + Math.random() * 0.95,
+        alpha: 0.16 + Math.random() * 0.45,
+        depth: i % 3 === 0 ? "front" : "back"
       });
     }
     return particles;
+  }
+
+  function createFloatingGlyphs(count, width, height) {
+    const symbols = GM.CONFIG.GLYPH_SYMBOLS;
+    const glyphs = [];
+    for (let i = 0; i < count; i += 1) {
+      glyphs.push({
+        symbol: symbols[i % symbols.length],
+        x: ((i + 0.5) / count) * width + Math.sin(i * 2.7) * 32,
+        y: 120 + ((i * 89) % (height - 260)),
+        baseY: 120 + ((i * 89) % (height - 260)),
+        size: 14 + (i % 4) * 5,
+        phase: i * 1.15,
+        driftSpeed: 0.45 + (i % 3) * 0.18,
+        tint: i % 3 === 0 ? "teal" : "gold"
+      });
+    }
+    return glyphs;
+  }
+
+  function createFogBanks(width, height) {
+    return [
+      { x: 0, y: height - 210, width: width * 0.62, height: 120, speed: 12, alpha: 0.14, layer: "mid" },
+      { x: width * 0.45, y: height - 245, width: width * 0.58, height: 135, speed: 9, alpha: 0.12, layer: "mid" },
+      { x: 140, y: height - 115, width: width * 0.52, height: 110, speed: 18, alpha: 0.17, layer: "front" },
+      { x: width * 0.62, y: height - 135, width: width * 0.56, height: 120, speed: 15, alpha: 0.15, layer: "front" }
+    ];
   }
 
   function createGameState() {
@@ -36,7 +64,9 @@
         duneLayers: [],
         groundBlocks: [],
         backgroundPillars: [],
-        ambientHeatPhase: 0
+        ambientHeatPhase: 0,
+        floatingGlyphs: createFloatingGlyphs(14, LOGICAL_WIDTH, LOGICAL_HEIGHT),
+        fogBanks: createFogBanks(LOGICAL_WIDTH, LOGICAL_HEIGHT)
       },
 
       // Carved obelisk monuments and goal altars
