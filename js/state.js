@@ -85,6 +85,13 @@
       // Shared tempo clock for platform movement and metronome nodes
       platformTempo: {
         bpm: DEFAULT_BPM,
+        targetBpm: DEFAULT_BPM,
+        syncTolerance: 10,
+        inSync: true,
+        shiftTimer: 0,
+        shiftInterval: 18,
+        shiftIndex: 0,
+        tempoShifts: [DEFAULT_BPM],
         beatDuration: 60 / DEFAULT_BPM,
         beatTimer: 0,
         currentBeat: 0,
@@ -291,7 +298,17 @@
 
     // Platform tempo
     const bpm = levelData.platformTempo.bpm;
+    const shifts = Array.isArray(levelData.platformTempo.tempoShifts)
+      ? levelData.platformTempo.tempoShifts.slice()
+      : [bpm];
     state.platformTempo.bpm = bpm;
+    state.platformTempo.targetBpm = levelData.platformTempo.targetBpm || shifts[0] || bpm;
+    state.platformTempo.syncTolerance = levelData.platformTempo.syncTolerance || 10;
+    state.platformTempo.inSync = true;
+    state.platformTempo.shiftTimer = 0;
+    state.platformTempo.shiftInterval = levelData.platformTempo.shiftInterval || 18;
+    state.platformTempo.shiftIndex = 0;
+    state.platformTempo.tempoShifts = shifts;
     state.platformTempo.beatDuration = 60 / bpm;
     state.platformTempo.beatTimer = 0;
     state.platformTempo.currentBeat = 0;

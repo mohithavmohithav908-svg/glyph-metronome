@@ -428,6 +428,17 @@
       tempo.inBeatWindow = distFromBeat <= tempo.windowHalfWidth;
       tempo.beatPulse = Math.max(0, 1 - tempo.beatPhase * 2.4);
 
+      // Shifting platform target tempo schedule during active play
+      if (this.state.status === GM.CONFIG.GAME_STATES.PLAYING && tempo.tempoShifts.length > 1) {
+        tempo.shiftTimer += dt;
+        if (tempo.shiftTimer >= tempo.shiftInterval) {
+          tempo.shiftTimer = 0;
+          tempo.shiftIndex = (tempo.shiftIndex + 1) % tempo.tempoShifts.length;
+          tempo.targetBpm = tempo.tempoShifts[tempo.shiftIndex];
+        }
+      }
+      tempo.inSync = Math.abs(tempo.bpm - tempo.targetBpm) <= tempo.syncTolerance;
+
       for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {
         const node = this.state.metronomeNodes[i];
         node.active = tempo.currentBeat % 4 === node.beatOffset % 4;
@@ -463,11 +474,14 @@
         const prevY = mp.y;
 
         if (mp.tempoSynced) {
+          const beatsPerCycle = mp.beatsPerCycle || 4;
+          const speedScale = tempo.inSync ? 1 : 0.42;
           const offset = mp.initialProgress || 0;
-          const cycle = (continuousBeat * 0.25 + offset) % 2;
+          const cycle = ((continuousBeat / beatsPerCycle) * speedScale + offset) % 2;
           const nextProgress = cycle <= 1 ? cycle : 2 - cycle;
           mp.direction = cycle <= 1 ? 1 : -1;
           mp.progress = nextProgress;
+          mp.inSync = tempo.inSync;
         } else {
           mp.progress += mp.direction * mp.speed * dt;
           if (mp.progress >= 1) {
@@ -610,6 +624,15 @@
           this.state.movingPlatforms,
           this.state.tiltingBeams
         );
+
+        // Carry player horizontally with moving platform when standing on it
+        if (surface.onPlatformId) {
+          const plat = this.state.movingPlatforms.find((mp) => mp.id === surface.onPlatformId);
+          if (plat) {
+            player.x += plat.vx * dt;
+            player.x = GM.Collision.clamp(player.x, bounds.left, bounds.right - player.width);
+          }
+        }
 
         const proximity = GM.Collision.detectProximityAndHazards(player, this.state);
 

@@ -757,12 +757,23 @@
         ctx.fillRect(mp.x, mp.y + 5, 8, mp.height - 5);
         ctx.fillRect(mp.x + mp.width - 8, mp.y + 5, 8, mp.height - 5);
 
-        // Glowing cyan outline + tempo core gem
-        ctx.strokeStyle = `rgba(82, 229, 212, ${0.58 + pulse * 0.35})`;
-        ctx.lineWidth = 1.8;
+        // Glowing cyan outline (or amber warning when out of tempo sync) + tempo core gem
+        const platSynced = mp.inSync !== false;
+        ctx.strokeStyle = platSynced
+          ? `rgba(82, 229, 212, ${0.58 + pulse * 0.35})`
+          : `rgba(226, 162, 70, ${0.75 + pulse * 0.25})`;
+        ctx.lineWidth = platSynced ? 1.8 : 2.2;
         ctx.strokeRect(mp.x, mp.y, mp.width, mp.height);
 
-        ctx.fillStyle = `rgba(184, 255, 246, ${0.5 + pulse * 0.5})`;
+        // Embedded cadence progress bar along bottom edge of platform
+        ctx.fillStyle = "rgba(12, 8, 5, 0.7)";
+        ctx.fillRect(mp.x + 10, mp.y + mp.height - 5, mp.width - 20, 3);
+        ctx.fillStyle = platSynced ? colors.glyphGlow : colors.goldBright;
+        ctx.fillRect(mp.x + 10, mp.y + mp.height - 5, (mp.width - 20) * mp.progress, 3);
+
+        ctx.fillStyle = platSynced
+          ? `rgba(184, 255, 246, ${0.5 + pulse * 0.5})`
+          : `rgba(255, 212, 130, ${0.6 + pulse * 0.4})`;
         ctx.beginPath();
         ctx.moveTo(mp.x + mp.width / 2, mp.y + mp.height / 2 - 4);
         ctx.lineTo(mp.x + mp.width / 2 + 6, mp.y + mp.height / 2 + 2);
@@ -770,6 +781,14 @@
         ctx.lineTo(mp.x + mp.width / 2 - 6, mp.y + mp.height / 2 + 2);
         ctx.closePath();
         ctx.fill();
+
+        // Compact cadence label above platform showing direction and sync state
+        ctx.font = "700 9px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = platSynced ? "rgba(184, 255, 246, 0.78)" : "#ffd282";
+        const dir = mp.direction >= 0 ? "→" : "←";
+        const tag = platSynced ? `SYNC ${dir}` : `TUNE ${state.platformTempo.targetBpm} ${dir}`;
+        ctx.fillText(tag, mp.x + mp.width / 2, mp.y - 5);
       }
     }
 

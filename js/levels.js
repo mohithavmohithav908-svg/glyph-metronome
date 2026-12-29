@@ -14,7 +14,11 @@
       timeLimit: 120,
       playerSpawn: { x: 112, y: 514 },
       platformTempo: {
-        bpm: 92
+        bpm: 92,
+        targetBpm: 92,
+        syncTolerance: 10,
+        shiftInterval: 18,
+        tempoShifts: [92, 108, 84]
       },
       desertWinds: {
         direction: 1,
@@ -81,6 +85,7 @@
           width: 118,
           height: 22,
           speed: 0.48,
+          beatsPerCycle: 4,
           tempoSynced: true,
           initialProgress: 0.25
         }
@@ -112,7 +117,11 @@
       timeLimit: 150,
       playerSpawn: { x: 100, y: 494 },
       platformTempo: {
-        bpm: 112
+        bpm: 112,
+        targetBpm: 112,
+        syncTolerance: 10,
+        shiftInterval: 14,
+        tempoShifts: [112, 128, 88]
       },
       desertWinds: {
         direction: -1,
@@ -193,6 +202,7 @@
           width: 110,
           height: 20,
           speed: 0.68,
+          beatsPerCycle: 4,
           tempoSynced: true,
           initialProgress: 0.15
         },
@@ -205,6 +215,7 @@
           width: 110,
           height: 20,
           speed: 0.68,
+          beatsPerCycle: 4,
           tempoSynced: true,
           initialProgress: 0.75
         }
