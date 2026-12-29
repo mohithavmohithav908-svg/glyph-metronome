@@ -466,11 +466,15 @@
         (obj.balanceDone ? 1 : 0) +
         (obj.nodesDone ? 1 : 0);
 
-      if (this.state.levelProgression.currentLevel === 0 && obj.completedCount >= obj.totalCount) {
-        const timeBonus = Math.round(this.state.timer.remaining * 2);
+      if (obj.completedCount >= obj.totalCount) {
+        const timeBonus = Math.round(this.state.timer.remaining * (this.state.levelProgression.currentLevel === 1 ? 4 : 2));
         this.state.score.current += timeBonus;
         this.state.crystalPayload.delivered = true;
-        this.triggerWin(`All Level 1 objectives complete! Final Score: ${this.state.score.current} (+${timeBonus} time bonus).`);
+        if (this.state.levelProgression.currentLevel === 0) {
+          this.triggerWin(`All Level 1 objectives complete! Final Score: ${this.state.score.current} (+${timeBonus} time bonus).`);
+        } else {
+          this.triggerWin(`All Sanctuaries Mastered! Final Score: ${this.state.score.current} (+${timeBonus} time bonus).`);
+        }
       }
     }
 
@@ -539,14 +543,15 @@
       const rhythmTilt = Math.sin((tempo.currentBeat + tempo.beatPhase) * Math.PI * 0.5) * desyncAmp;
       const crystalTorque = (crystal.beamOffset / halfLen) * 0.28;
 
-      // Eroding desert wind pressure on beam & crystal in Level 2
+      // Eroding desert wind pressure on beam & crystal in Level 2 (synced tempo reduces wind force for fair counterplay)
       let windPush = 0;
       let windTorque = 0;
       const wind = this.state.desertWinds;
       if (wind.enabled !== false && wind.currentStrength > 0) {
         const inZone = wind.zones.some((z) => crystal.x >= z.x && crystal.x <= z.x + z.width);
         const zoneFactor = inZone ? 1.0 : 0.35;
-        const pressure = wind.direction * (wind.currentStrength / 88) * zoneFactor;
+        const syncShield = tempo.syncState === "synced" ? 0.55 : tempo.syncState === "near" ? 0.85 : 1.2;
+        const pressure = wind.direction * (wind.currentStrength / 88) * zoneFactor * syncShield;
         windPush = pressure * (wind.gustActive ? 135 : 55);
         windTorque = pressure * (wind.gustActive ? 0.34 : 0.14);
       }

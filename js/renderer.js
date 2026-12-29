@@ -1427,8 +1427,40 @@
     }
 
     _drawTutorialCallout(ctx, state) {
+      if (state.status !== GM.CONFIG.GAME_STATES.PLAYING) {
+        return;
+      }
+
+      // Level 2 high-pressure combined hazard cue
+      if (state.levelProgression.currentLevel === 1 && (state.desertWinds.gustActive || state.desertWinds.warningActive || state.platformTempo.syncState === "desynced")) {
+        const dir = state.desertWinds.direction > 0 ? "→" : "←";
+        const msg = state.desertWinds.gustActive
+          ? `GUST ${dir} • TUNE ${state.platformTempo.targetBpm} BPM • BALANCE [J/L]`
+          : state.desertWinds.warningActive
+            ? `WIND SHIFT INCOMING ${dir} • HOLD CRYSTAL CENTER`
+            : `DESYNCED! SLIDE WEIGHT TO ${state.platformTempo.targetBpm} BPM`;
+        ctx.save();
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        const tw = ctx.measureText(msg).width;
+        const bx = this.logicalWidth / 2 - tw / 2 - 12;
+        const by = 42;
+        ctx.fillStyle = "rgba(28, 12, 8, 0.9)";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw + 24, 22, 6);
+        ctx.fill();
+        ctx.strokeStyle = state.desertWinds.gustActive ? GM.CONFIG.COLORS.danger : GM.CONFIG.COLORS.goldBright;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = state.desertWinds.gustActive ? "#ffd3c4" : "#f7d594";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(msg, this.logicalWidth / 2, by + 11.5);
+        ctx.restore();
+        return;
+      }
+
       const tut = state.tutorial;
-      if (!tut || !tut.active || tut.completed || state.status !== GM.CONFIG.GAME_STATES.PLAYING) {
+      if (!tut || !tut.active || tut.completed) {
         return;
       }
       const step = tut.steps[tut.stepIndex];

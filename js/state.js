@@ -459,7 +459,7 @@
       balanceTime: 0,
       balanceGoal: levelData.index === 0 ? 5.0 : 7.0,
       balanceDone: false,
-      nodesGoal: 1,
+      nodesGoal: levelData.index === 0 ? 1 : 2,
       nodesDone: false,
       completedCount: 0,
       totalCount: 4
