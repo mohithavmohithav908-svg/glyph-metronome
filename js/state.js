@@ -91,6 +91,8 @@
         syncState: "synced",
         inSync: true,
         deltaBpm: 0,
+        lastSyncState: "synced",
+        syncFlash: 0,
         shiftTimer: 0,
         shiftInterval: 18,
         shiftIndex: 0,

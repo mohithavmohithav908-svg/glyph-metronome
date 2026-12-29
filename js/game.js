@@ -590,6 +590,11 @@
           crystal.integrity = Math.max(0, crystal.integrity - dt * 6.5);
         }
 
+        if (crystal.integrity <= 0) {
+          this.triggerLose("The fragile crystal shattered under instability.");
+          return;
+        }
+
         // Project crystal onto beam surface
         const cos = Math.cos(beam.angle);
         const sin = Math.sin(beam.angle);
@@ -645,6 +650,14 @@
       } else {
         tempo.syncState = "desynced";
         tempo.inSync = false;
+      }
+
+      if (tempo.syncState !== tempo.lastSyncState) {
+        tempo.lastSyncState = tempo.syncState;
+        tempo.syncFlash = 1.0;
+      }
+      if (tempo.syncFlash > 0) {
+        tempo.syncFlash = Math.max(0, tempo.syncFlash - dt * 2.2);
       }
 
       for (let i = 0; i < this.state.metronomeNodes.length; i += 1) {

@@ -1377,6 +1377,17 @@
         ctx.fillRect(gx - 130, gy - 130, 260, 260);
       }
 
+      // Soft visual flash when synchronization state changes (teal = synced, coral = desynced)
+      if (state.platformTempo.syncFlash > 0) {
+        const isGood = state.platformTempo.syncState === "synced";
+        ctx.save();
+        ctx.fillStyle = isGood
+          ? `rgba(82, 229, 212, ${state.platformTempo.syncFlash * 0.14})`
+          : `rgba(201, 91, 60, ${state.platformTempo.syncFlash * 0.14})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
       // Faint warm bottom haze lift to preserve chasm contrast
       const lift = ctx.createLinearGradient(0, h - 180, 0, h);
       lift.addColorStop(0, "rgba(0, 0, 0, 0)");
