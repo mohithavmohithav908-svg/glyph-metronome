@@ -323,13 +323,29 @@
     state.platformTempo.multiplier = 1;
     state.platformTempo.inBeatWindow = false;
 
-    // Crystal payload
+    // Tilting beams
+    state.tiltingBeams = levelData.tiltingBeams.map((tb) => ({
+      ...tb,
+      angle: 0,
+      angularVelocity: 0,
+      torque: 0,
+      loadLeft: 0,
+      loadRight: 0
+    }));
+
+    // Crystal payload placed centered on the primary tilting beam
+    const primaryBeam = state.tiltingBeams[0];
+    const startX = primaryBeam ? primaryBeam.fulcrumX : levelData.crystalPayload.x;
+    const startY = primaryBeam
+      ? primaryBeam.fulcrumY - primaryBeam.thickness / 2 - levelData.crystalPayload.radius
+      : levelData.crystalPayload.y;
+
     state.crystalPayload = {
       id: levelData.crystalPayload.id,
-      x: levelData.crystalPayload.x,
-      y: levelData.crystalPayload.y,
-      homeX: levelData.crystalPayload.x,
-      homeY: levelData.crystalPayload.y,
+      x: startX,
+      y: startY,
+      homeX: startX,
+      homeY: startY,
       vx: 0,
       vy: 0,
       radius: levelData.crystalPayload.radius,
@@ -337,19 +353,13 @@
       maxIntegrity: 100,
       carriedBy: null,
       delivered: false,
-      restingOn: null,
+      restingOn: primaryBeam ? primaryBeam.id : null,
+      beamOffset: 0,
+      beamVelocity: 0,
+      unsafeWarning: false,
+      falling: false,
       bobPhase: 0
     };
-
-    // Tilting beams
-    state.tiltingBeams = levelData.tiltingBeams.map((tb) => ({
-      ...tb,
-      angle: tb.initialAngle || 0,
-      angularVelocity: 0,
-      torque: 0,
-      loadLeft: 0,
-      loadRight: 0
-    }));
 
     // Desert winds (preserve particle pool)
     state.desertWinds.direction = levelData.desertWinds.direction;

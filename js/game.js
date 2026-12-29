@@ -226,6 +226,7 @@
       this._updatePlayers(dt);
       this._updateObelisks(dt);
       this._updateWeightSliding(dt);
+      this._updateTiltingBeamsAndCrystal(dt);
       this._handleNodeClicks();
     }
 
@@ -413,6 +414,75 @@
 
         // Smooth interpolation of physical weight along the arm
         pw.weightRatio += (pw.targetWeightRatio - pw.weightRatio) * Math.min(1, dt * 12);
+      }
+    }
+
+    _updateTiltingBeamsAndCrystal(dt) {
+      const beam = this.state.tiltingBeams[0];
+      const crystal = this.state.crystalPayload;
+      if (!beam || !crystal || crystal.delivered) {
+        return;
+      }
+
+      const player = this.state.players[0];
+      const tempo = this.state.platformTempo;
+      const halfLen = beam.length / 2;
+
+      // 1. Beam torque from player standing on it + platform timing desync
+      let playerTorque = 0;
+      if (player && this.state.collisions.onBeamId === beam.id) {
+        const playerOffset = (player.x + player.width / 2 - beam.fulcrumX) / halfLen;
+        playerTorque = playerOffset * 0.85;
+      }
+
+      const desyncAmp = tempo.syncState === "synced" ? 0.04 : tempo.syncState === "near" ? 0.24 : 0.48;
+      const rhythmTilt = Math.sin((tempo.currentBeat + tempo.beatPhase) * Math.PI * 0.5) * desyncAmp;
+      const crystalTorque = (crystal.beamOffset / halfLen) * 0.35;
+
+      const restoring = -beam.angle * 2.2;
+      beam.angularVelocity += (playerTorque + rhythmTilt + crystalTorque + restoring) * dt;
+      beam.angularVelocity *= Math.pow(beam.damping || 0.92, dt * 60);
+      beam.angle = GM.Collision.clamp(beam.angle + beam.angularVelocity * dt, -beam.maxAngle, beam.maxAngle);
+
+      // 2. Crystal balance physics along the tilting beam
+      if (!crystal.falling) {
+        if (Math.abs(beam.angle) < 0.035 && Math.abs(crystal.beamOffset) < 18) {
+          // Gentle centering when beam is balanced
+          crystal.beamVelocity += (-crystal.beamOffset * 2.4) * dt;
+        } else {
+          crystal.beamVelocity += Math.sin(beam.angle) * 420 * dt;
+        }
+        crystal.beamVelocity *= Math.pow(0.94, dt * 60);
+        crystal.beamOffset += crystal.beamVelocity * dt;
+
+        const normPos = Math.abs(crystal.beamOffset) / halfLen;
+        crystal.unsafeWarning = normPos >= 0.65;
+        if (crystal.unsafeWarning) {
+          crystal.integrity = Math.max(0, crystal.integrity - dt * 18);
+        } else {
+          crystal.integrity = Math.min(crystal.maxIntegrity, crystal.integrity + dt * 6);
+        }
+
+        // Project crystal onto beam surface
+        const cos = Math.cos(beam.angle);
+        const sin = Math.sin(beam.angle);
+        const surfaceOffset = beam.thickness / 2 + crystal.radius;
+        crystal.x = beam.fulcrumX + crystal.beamOffset * cos + surfaceOffset * sin;
+        crystal.y = beam.fulcrumY + crystal.beamOffset * sin - surfaceOffset * cos;
+
+        if (Math.abs(crystal.beamOffset) > halfLen + 6) {
+          crystal.falling = true;
+          crystal.vx = crystal.beamVelocity * cos;
+          crystal.vy = 40;
+        }
+      } else {
+        crystal.vy += GM.CONFIG.PHYSICS.GRAVITY * dt;
+        crystal.x += crystal.vx * dt;
+        crystal.y += crystal.vy * dt;
+        crystal.integrity = Math.max(0, crystal.integrity - dt * 65);
+        if (crystal.y > GM.CONFIG.LOGICAL_HEIGHT + 40) {
+          this.triggerLose("The fragile crystal fell from the tilting beam.");
+        }
       }
     }
 

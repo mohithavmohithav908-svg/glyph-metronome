@@ -679,13 +679,16 @@
         ctx.fillRect(-beam.length / 2, -beam.thickness / 2, 12, beam.thickness);
         ctx.fillRect(beam.length / 2 - 12, -beam.thickness / 2, 12, beam.thickness);
 
-        // Subtle etched glyph dots along beam
-        ctx.fillStyle = `rgba(82, 229, 212, ${0.4 + state.platformTempo.beatPulse * 0.45})`;
+        // Subtle etched glyph dots along beam + unsafe edge warning glow
+        const crystalUnsafe = state.crystalPayload && state.crystalPayload.unsafeWarning;
+        ctx.fillStyle = crystalUnsafe
+          ? `rgba(201, 91, 60, ${0.6 + state.platformTempo.beatPulse * 0.4})`
+          : `rgba(82, 229, 212, ${0.4 + state.platformTempo.beatPulse * 0.45})`;
         ctx.fillRect(-beam.length * 0.28, -2, 10, 4);
         ctx.fillRect(beam.length * 0.28 - 10, -2, 10, 4);
 
-        ctx.strokeStyle = colors.sandstoneShadow;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = crystalUnsafe ? colors.danger : colors.sandstoneShadow;
+        ctx.lineWidth = crystalUnsafe ? 2.6 : 2;
         ctx.strokeRect(-beam.length / 2, -beam.thickness / 2, beam.length, beam.thickness);
         ctx.restore();
 
@@ -1087,15 +1090,28 @@
       ctx.ellipse(cx, c.y + 30, 48, 12, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Luminous outer aura
+      // Luminous outer aura (shifts to coral warning when crystal approaches beam edge)
       const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.radius * 2.8);
-      aura.addColorStop(0, "rgba(184, 255, 246, 0.65)");
-      aura.addColorStop(0.45, "rgba(82, 229, 212, 0.25)");
-      aura.addColorStop(1, "rgba(82, 229, 212, 0)");
+      if (c.unsafeWarning || c.falling) {
+        aura.addColorStop(0, "rgba(255, 164, 130, 0.72)");
+        aura.addColorStop(0.45, "rgba(201, 91, 60, 0.35)");
+        aura.addColorStop(1, "rgba(201, 91, 60, 0)");
+      } else {
+        aura.addColorStop(0, "rgba(184, 255, 246, 0.65)");
+        aura.addColorStop(0.45, "rgba(82, 229, 212, 0.25)");
+        aura.addColorStop(1, "rgba(82, 229, 212, 0)");
+      }
       ctx.fillStyle = aura;
       ctx.beginPath();
       ctx.arc(cx, cy, c.radius * 2.8, 0, Math.PI * 2);
       ctx.fill();
+
+      if (c.unsafeWarning && !c.falling) {
+        ctx.font = "700 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff9b7d";
+        ctx.fillText("UNSTABLE!", cx, cy - c.radius - 10);
+      }
 
       // Orbiting rune shards
       for (let i = 0; i < 3; i += 1) {
